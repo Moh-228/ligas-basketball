@@ -1,0 +1,14 @@
+{
+  "name": "ligas-basketball",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "node --test \"supabase/tests/*.test.ts\"",
+    "typecheck": "tsc --noEmit"
+  },
+  "devDependencies": {
+    "@electric-sql/pglite": "^0.6.4",
+    "@types/node": "^26.6.12",
+    "typescript": "^7.1.2"
+  }
+}
