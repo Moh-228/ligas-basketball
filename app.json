@@ -1,0 +1,24 @@
+{
+  "expo": {
+    "name": "Ligas Basketball",
+    "slug": "ligas-basketball",
+    "version": "1.0.0",
+    "scheme": "ligasbasketball",
+    "orientation": "default",
+    "userInterfaceStyle": "light",
+    "plugins": [
+      "expo-router",
+      "expo-splash-screen",
+      "expo-font",
+      "expo-sqlite",
+      [
+        "expo-image-picker",
+        {
+          "photosPermission": "La app usa tus fotos para agregar la foto de un jugador.",
+          "cameraPermission": false,
+          "microphonePermission": false
+        }
+      ]
+    ]
+  }
+}
