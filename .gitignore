@@ -1,0 +1,6 @@
+node_modules/
+.env
+.env.*
+tools/phase0/data/
+supabase/.temp/
+supabase/.branches/
