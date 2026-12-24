@@ -1,6 +1,6 @@
 # Sistema de diseño: Ligas Basketball
 
-**Estado: PROPUESTA, pendiente de aprobación. No crear pantallas hasta que se apruebe.**
+**Estado: aprobado el 2026-12-23.**
 
 Base generada con ui-ux-pro-max (`--design-system`, categoría Sports, estilo Vibrant & Block-based) y adaptada a mano: PROMPT.md manda. Se descartó de la salida: rojo como color principal (era igual al de error), fondo y texto rojizos (poco legibles al sol), y todo lo de web (hero, hover, cursor, scroll-snap, CSS).
 

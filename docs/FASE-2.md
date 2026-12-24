@@ -1,26 +1,27 @@
 # Fase 2: cuentas, ligas, anotadores, suscripción, competencias, equipos y jugadores
 
-Estado: **a la mitad**. El backend está hecho; faltan la app y las pantallas, que esperan la aprobación del diseño.
+Estado: **construida, en revisión**. Falta probarla contra un Supabase real y en un teléfono.
 
-## Hecho
+## Qué hay
 
-| Qué | Cómo |
+| Pantalla (`src/app/`) | Qué hace |
 |---|---|
-| Crear liga | `create_organization`: quien la crea es organizador. Solo su primera liga tiene prueba de 30 días |
-| Invitar anotadores | `create_invitation` devuelve un código de un solo uso, válido 7 días. Con correo, solo ese correo puede usarlo y lo ve con `my_invitations` |
-| Revocar anotadores | Fase 1 |
-| Suscripción | Estados y activación manual (fase 1); `my_leagues` indica si la liga admite cambios |
-| Competencias, categorías | Tablas con RLS (fase 1) |
-| Equipos y jugadores | RLS y `add_player_to_team` |
-| Fotos de jugadores | Almacenamiento privado por liga |
-| Borrar cuenta | `account_deletion_preview`, `transfer_league` y Edge Function `delete-account` |
+| `sign-in` | Entrar con correo y código |
+| `index` | Mis ligas e invitaciones |
+| `create-league`, `join` | Crear liga o unirse con código |
+| `league/[id]` | Competencias, categorías, anotadores y estado de la suscripción |
+| `competition/[id]` | Categorías y ramas, reglas |
+| `division/[id]` | Equipos; nombres abreviados al público |
+| `team/[id]` | Jugadores, número y foto |
+| `account` | Nombre, cerrar sesión, transferir liga y eliminar cuenta |
 
-## Falta
+El backend está en `supabase/migrations/20261224*` y `supabase/functions/delete-account/`.
 
-- Proyecto Expo, tema, inicio de sesión con código por correo y todas las pantallas.
-- Ejecutar en Supabase real (requiere Docker). La Edge Function `index.ts` no se ha ejecutado; solo se probó su lógica (`handler.ts`).
+## Verificar
 
-## Cómo verificar
+```powershell
+npm install
+```
 
 ```powershell
 npm test
@@ -30,9 +31,64 @@ npm test
 npm run typecheck
 ```
 
+## Ejecutar la app
+
+1. Crea un proyecto en Supabase (o instala Docker y usa uno local).
+2. Enlaza el proyecto y sube migraciones y función:
+
+```powershell
+npx supabase init
+```
+
+```powershell
+npx supabase link --project-ref TU_REFERENCIA
+```
+
+```powershell
+npx supabase db push
+```
+
+```powershell
+npx supabase functions deploy delete-account
+```
+
+3. En Supabase, en la plantilla de correo "Magic Link", incluye `{{ .Token }}` para que llegue el código.
+4. Copia `.env.example` como `.env` y pon la URL y la clave **pública**.
+5. Arranca y abre con Expo Go:
+
+```powershell
+npm start
+```
+
+`db push` no carga los datos de ejemplo. El `seed.sql` es para bases locales (`npx supabase db reset`).
+
+### Activar una suscripción a mano
+
+En el editor SQL de Supabase:
+
+```sql
+update public.subscriptions
+set status = 'active', current_period_end = now() + interval '1 month'
+where organization_id = (select id from public.organizations where slug = 'mi-liga');
+```
+
+## Qué se comprobó
+
+- Pruebas de base de datos en PGlite y de la lógica de la app.
+- La app compila para Android.
+- Las pantallas se recorrieron en el navegador, a 375 px y en horizontal, con un servidor falso. Las dependencias web no se guardaron.
+
+## Sin comprobar
+
+- Supabase real: migraciones, consultas de la app, almacenamiento, correo y la Edge Function `index.ts`.
+- Teléfono Android o iOS, lector de pantalla, letra grande y tableta.
+
 ## Decisiones para revisar
 
-- La invitación por correo **no envía** un correo: el organizador comparte el código, o el invitado la ve al entrar con ese correo.
-- Las ligas adicionales de un mismo organizador nacen en solo lectura hasta que se activen.
-- Transferir una liga exige que el nuevo organizador ya sea anotador activo de ella.
-- El correo de inicio de sesión necesitará un proveedor de envío antes de publicar.
+- Las rutas viven en `src/app/` (convención actual de Expo), no en `app/` como decía la propuesta.
+- La invitación por correo no envía ningún correo: se comparte el código, o la persona la ve al entrar.
+- Solo la primera liga de un organizador tiene prueba gratis.
+- No hay pantalla para el administrador de la plataforma; se activa con SQL.
+- Sin pestañas inferiores todavía: llegan con el calendario en la fase 3.
+- Desempates y eliminatorias se configuran en las fases 4 y 5.
+- Iconos y pantalla de arranque propios quedan para la fase 7.

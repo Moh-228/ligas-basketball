@@ -13,10 +13,11 @@ Expo (última estable), React Native, TypeScript estricto, Expo Router. Supabase
 - En la app nunca hay claves secretas; la IA se llama solo desde Edge Functions.
 - Datos mínimos (puede haber menores); sin fotos de jugadores en la vista pública.
 - Sin librerías exclusivas de una plataforma.
-- Skill ui-ux-pro-max solo para pantallas; sistema de diseño aprobado antes de la primera (fase 2). Sin colores escritos en componentes.
+- Skill ui-ux-pro-max solo para pantallas; leer [MASTER.md](design-system/ligas-basketball/MASTER.md) antes de cada una. Sin colores escritos en componentes (`src/theme`).
+- Textos en `src/i18n/es.ts`. Antes de usar APIs de Expo, consultar `npx @expo/agent-cli docs:search`; instalar paquetes con `npx @expo/agent-cli install`.
 - Una fase a la vez: al terminar, ejecutar pruebas, explicar cómo verificar y detenerse.
 
 ## Fase actual
-**Fase 2** (cuentas, ligas, anotadores, suscripción, competencias, equipos, jugadores): backend hecho; la app y las pantallas esperan la aprobación de [design-system/ligas-basketball/MASTER.md](design-system/ligas-basketball/MASTER.md). Ver [docs/FASE-2.md](docs/FASE-2.md). Pruebas: `npm test`. Falta correr en Supabase real.
+**Fase 2** (cuentas, ligas, anotadores, suscripción, competencias, equipos, jugadores): construida, en revisión. Ver [docs/FASE-2.md](docs/FASE-2.md). Verificar con `npm test` y `npm run typecheck`. Falta correr en Supabase real y en un teléfono.
 
 Fase 0 (prueba de lectura, [docs/PLAN-FASE-0.md](docs/PLAN-FASE-0.md)) aprobada y pendiente de hojas; debe cerrarse antes de la fase 6.
