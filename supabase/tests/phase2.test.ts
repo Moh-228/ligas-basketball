@@ -26,6 +26,11 @@ const invite = (run: Run, email = 'null') =>
 const expire = `update public.subscriptions set status = 'expired' where organization_id = '${ids.orgA}'`;
 
 describe('leagues', () => {
+  test('a new user gets a readable default name', async () => {
+    const rows = await db.query(`select display_name from public.profiles where id = '${newUser}'`);
+    assert.deepEqual(rows.rows, [{ display_name: 'New.Person' }]);
+  });
+
   test('the first league gets a trial, the second waits for activation', async () => {
     await as(db, newUser, async (run) => {
       await run(`select public.create_organization('Uno', 'liga-uno')`);
