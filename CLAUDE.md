@@ -17,7 +17,26 @@ Expo (última estable), React Native, TypeScript estricto, Expo Router. Supabase
 - Textos en `src/i18n/es.ts`. Antes de usar APIs de Expo, consultar `npx @expo/agent-cli docs:search`; instalar paquetes con `npx @expo/agent-cli install`.
 - Una fase a la vez: al terminar, ejecutar pruebas, explicar cómo verificar y detenerse.
 
-## Fase actual
-**Fase 2** (cuentas, ligas, anotadores, suscripción, competencias, equipos, jugadores): construida, en revisión. Ver [docs/FASE-2.md](docs/FASE-2.md). Verificar con `npm test` y `npm run typecheck`. Falta correr en Supabase real y en un teléfono.
+## Fases terminadas
+- **1** (modelo, migraciones, RLS, datos de ejemplo): [docs/FASE-1.md](docs/FASE-1.md).
+- **2** (cuentas, ligas, anotadores, suscripción, competencias, equipos, jugadores): terminada el 2026-12-24; el usuario confirmó que funciona en Supabase real y en su iPhone. [docs/FASE-2.md](docs/FASE-2.md).
 
-Fase 0 (prueba de lectura, [docs/PLAN-FASE-0.md](docs/PLAN-FASE-0.md)) aprobada y pendiente de hojas; debe cerrarse antes de la fase 6.
+## Decisiones (no están en PROMPT.md)
+- Acceso con código por correo (OTP), sin contraseña. Supabase necesita SMTP propio y `{{ .Token }}` en las plantillas "Confirm sign up" y "Magic link or OTP".
+- La invitación no envía correo: se comparte el código (vence en 7 días) o la persona la ve al entrar.
+- Prueba gratis de 30 días, solo en la primera liga del organizador. Una suscripción activa vencida tiene 7 días de margen antes de quedar en solo lectura.
+- La suscripción se activa a mano con SQL; no hay pantalla de administrador.
+- Una liga solo se transfiere a un anotador activo.
+- Rutas en `src/app/`; lógica en `src/features` y `src/lib`.
+- Pruebas de base de datos con PGlite (no requieren Docker). Comandos de Supabase contra el proyecto real con `--remote`.
+- Solo tema claro. Diseño en [MASTER.md](design-system/ligas-basketball/MASTER.md).
+
+## Pendientes
+- Probar en Android, con lector de pantalla, letra grande y tableta.
+- `delete-account` usa las claves antiguas (`SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY`): confirmar que eliminar la cuenta funciona en el proyecto real.
+- Para publicar: servicio de correo con dominio propio.
+- Pestañas inferiores: fase 3. Desempates: fase 4. Eliminatorias: fase 5. Iconos y pantalla de arranque: fase 7.
+- Fase 0 (prueba de lectura, [docs/PLAN-FASE-0.md](docs/PLAN-FASE-0.md)): aprobada, esperando hojas reales; debe cerrarse antes de la fase 6.
+
+## Fase actual
+**Fase 3**: calendario, partidos y hoja digital (con deshacer y sin conexión). Sin empezar.

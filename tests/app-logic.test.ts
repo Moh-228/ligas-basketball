@@ -24,5 +24,6 @@ test('database errors become actionable Spanish messages', () => {
   assert.equal(errorMessage(duplicate('roster_entries_division_id_player_id_idx')), t.errors.alreadyInDivision);
   assert.equal(errorMessage(duplicate('organizations_slug_key')), t.errors.slugTaken);
   assert.equal(errorMessage(new TypeError('Network request failed')), t.errors.offline);
+  assert.equal(errorMessage({ message: 'Error sending confirmation email' }), t.errors.emailNotSent);
   assert.equal(errorMessage('boom'), t.errors.generic);
 });

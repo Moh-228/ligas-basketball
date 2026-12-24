@@ -1,6 +1,6 @@
 # Fase 2: cuentas, ligas, anotadores, suscripción, competencias, equipos y jugadores
 
-Estado: **construida, en revisión**. Falta probarla contra un Supabase real y en un teléfono.
+Estado: **terminada** (2026-12-24).
 
 ## Qué hay
 
@@ -37,22 +37,18 @@ npm run typecheck
 2. Enlaza el proyecto y sube migraciones y función:
 
 ```powershell
-npx supabase init
-```
-
-```powershell
 npx supabase link --project-ref TU_REFERENCIA
 ```
 
 ```powershell
-npx supabase db push
+npx supabase db push --remote
 ```
 
 ```powershell
 npx supabase functions deploy delete-account
 ```
 
-3. En Supabase, en la plantilla de correo "Magic Link", incluye `{{ .Token }}` para que llegue el código.
+3. En Supabase, configura un SMTP propio e incluye `{{ .Token }}` en las plantillas "Confirm sign up" y "Magic link or OTP", para que llegue el código.
 4. Copia `.env.example` como `.env` y pon la URL y la clave **pública**.
 5. Arranca y abre con Expo Go:
 
@@ -76,12 +72,13 @@ where organization_id = (select id from public.organizations where slug = 'mi-li
 
 - Pruebas de base de datos en PGlite y de la lógica de la app.
 - La app compila para Android.
+- El usuario confirmó que funciona en un Supabase real y en su iPhone.
 - Las pantallas se recorrieron en el navegador, a 375 px y en horizontal, con un servidor falso. Las dependencias web no se guardaron.
 
 ## Sin comprobar
 
-- Supabase real: migraciones, consultas de la app, almacenamiento, correo y la Edge Function `index.ts`.
-- Teléfono Android o iOS, lector de pantalla, letra grande y tableta.
+- Eliminar la cuenta en el proyecto real (Edge Function `index.ts`).
+- Teléfono Android, lector de pantalla, letra grande y tableta.
 
 ## Decisiones para revisar
 

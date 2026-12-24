@@ -161,6 +161,7 @@ export const t = {
     duplicate: 'Ya existe uno con ese nombre.',
     auth: 'El código es incorrecto o ya venció.',
     rateLimit: 'Demasiados intentos. Espera un momento.',
+    emailNotSent: 'No se pudo enviar el correo. Revisa la configuración de correo del proyecto.',
     generic: 'No se pudo completar. Intenta de nuevo.',
   },
 } as const;
