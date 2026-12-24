@@ -1,0 +1,25 @@
+// Mirrors the database constraints, to explain mistakes before sending.
+
+export const isEmail = (value: string) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value.trim());
+
+export const isSlug = (value: string) => /^[a-z0-9][a-z0-9-]{2,59}$/.test(value);
+
+export const isJerseyNumber = (value: string) => /^(0|00|[1-9][0-9]?)$/.test(value);
+
+export const isPositiveInteger = (value: string) => /^[1-9][0-9]{0,2}$/.test(value);
+
+export function slugify(name: string): string {
+  return name
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-+|-+$/g, '')
+    .slice(0, 60);
+}
+
+export const formatDate = (iso: string) =>
+  new Date(iso).toLocaleDateString('es-MX', { day: 'numeric', month: 'long', year: 'numeric' });
+
+/** Sorts "00", "0", "4", "12" the way they are read on a sheet. */
+export const byJersey = (a: string, b: string) => Number(a) - Number(b) || b.length - a.length;
