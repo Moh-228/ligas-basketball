@@ -1,6 +1,6 @@
 import { useKeepAwake } from 'expo-keep-awake';
 import { router, useLocalSearchParams } from 'expo-router';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { View } from 'react-native';
 import { Board } from '@/components/Board';
 import {
@@ -15,7 +15,13 @@ import {
   Screen,
   Section,
 } from '@/components/ui';
-import { changeToForfeit, correctMatch, getSheet, openSheet } from '@/features/api';
+import {
+  changeToForfeit,
+  correctAttendance,
+  correctMatch,
+  getSheet,
+  openSheet,
+} from '@/features/api';
 import type { OfflineStore } from '@/features/offline';
 import { lastUndoable, playerLine, teamScore, type SheetEvent } from '@/features/scoresheet';
 import type { Sheet, SheetClaim } from '@/features/types';
@@ -173,20 +179,22 @@ function Busy({
 function Attendance({
   sheet,
   initial,
-  onSave,
+  title = t.sheet.who,
+  help = t.sheet.whoHelp,
+  actions,
 }: {
   sheet: Sheet;
   initial: string[];
-  onSave: (players: string[]) => void;
+  title?: string;
+  help?: string;
+  actions: (present: string[]) => ReactNode;
 }) {
-  const [present, setPresent] = useState(() =>
-    initial.length > 0 ? initial : sheet.players.map((p) => p.player_id),
-  );
+  const [present, setPresent] = useState(initial);
 
   return (
     <Screen>
-      <Section title={t.sheet.who}>
-        <AppText muted>{t.sheet.whoHelp}</AppText>
+      <Section title={title}>
+        <AppText muted>{help}</AppText>
         {[sheet.home, sheet.away].map((team) => (
           <CheckGroup
             key={team.id}
@@ -200,7 +208,7 @@ function Attendance({
           />
         ))}
       </Section>
-      <Button label={t.sheet.start} onPress={() => onSave(present)} />
+      {actions(present)}
     </Screen>
   );
 }
@@ -256,12 +264,17 @@ function Live({
     return (
       <Attendance
         sheet={sheet}
-        initial={attendance}
-        onSave={(players) => {
-          store.setAttendance(match, players);
-          setEditingPlayers(false);
-          send();
-        }}
+        initial={attendance.length > 0 ? attendance : sheet.players.map((p) => p.player_id)}
+        actions={(players) => (
+          <Button
+            label={t.sheet.start}
+            onPress={() => {
+              store.setAttendance(match, players);
+              setEditingPlayers(false);
+              send();
+            }}
+          />
+        )}
       />
     );
   }
@@ -324,6 +337,7 @@ function Correction({ sheet, reload }: { sheet: Sheet; reload: () => Promise<voi
   const [reason, setReason] = useState('');
   const [problem, setProblem] = useState<string>();
   const [saved, setSaved] = useState(false);
+  const [editingPlayers, setEditingPlayers] = useState(false);
   const { run, busy, error } = useAction();
 
   const known = new Set(sheet.events.map((event) => event.id));
@@ -347,6 +361,14 @@ function Correction({ sheet, reload }: { sheet: Sheet; reload: () => Promise<voi
     });
   };
 
+  const savePlayers = (players: string[]) =>
+    withReason(async () => {
+      await correctAttendance(sheet.match_id, sheet.revision, players, reason.trim());
+      setReason('');
+      setEditingPlayers(false);
+      setSaved(true);
+    });
+
   const save = () =>
     withReason(async () => {
       await correctMatch(sheet.match_id, sheet.revision, draft.flat(), reason.trim());
@@ -354,6 +376,40 @@ function Correction({ sheet, reload }: { sheet: Sheet; reload: () => Promise<voi
       setReason('');
       setSaved(true);
     });
+
+  if (editingPlayers) {
+    // Whoever has a basket or a foul played, marked or not.
+    const played = [
+      ...new Set([
+        ...sheet.attendance,
+        ...sheet.events.flatMap((event) => (event.player_id ? [event.player_id] : [])),
+      ]),
+    ];
+    return (
+      <Attendance
+        sheet={sheet}
+        initial={played}
+        title={t.sheet.correctPlayers}
+        help={t.sheet.correctPlayersHelp}
+        actions={(players) => (
+          <Section>
+            <Field label={t.sheet.reason} value={reason} onChangeText={setReason} maxLength={200} />
+            <Notice kind="warning" message={problem} />
+            <Notice kind="error" message={error} />
+            <Button label={t.sheet.savePlayers} busy={busy} onPress={() => savePlayers(players)} />
+            <Button
+              kind="secondary"
+              label={t.common.cancel}
+              onPress={() => {
+                setProblem(undefined);
+                setEditingPlayers(false);
+              }}
+            />
+          </Section>
+        )}
+      />
+    );
+  }
 
   return (
     <Board
@@ -383,6 +439,14 @@ function Correction({ sheet, reload }: { sheet: Sheet; reload: () => Promise<voi
               <Button kind="secondary" label={t.sheet.discard} onPress={() => setDraft([])} />
             </>
           ) : null}
+          <Button
+            kind="secondary"
+            label={t.sheet.correctPlayers}
+            onPress={() => {
+              setSaved(false);
+              setEditingPlayers(true);
+            }}
+          />
           <AppText variant="heading">{t.sheet.toForfeit}</AppText>
           {(
             [

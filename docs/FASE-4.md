@@ -1,11 +1,11 @@
 # Fase 4: estadísticas y tabla de posiciones
 
-Plan aprobado: [PLAN-FASE-4.md](PLAN-FASE-4.md).
+Plan aprobado: [PLAN-FASE-4.md](PLAN-FASE-4.md). Fase 4 terminada el 2026-12-25. Las listas "Sin comprobar" de cada parte son lo que no se verificó al construirla.
 
 | Parte | Estado |
 |---|---|
 | 1. Tabla y desempates | Terminada: el usuario confirmó que funciona |
-| 2. Jugadores y líderes | Sin empezar |
+| 2. Jugadores y líderes | Terminada: el usuario confirmó que funciona |
 
 ## Parte 1: qué hay
 
@@ -58,3 +58,58 @@ npm start
 - Antes de que alguien juegue, los equipos comparten el lugar 1 sin decir "Empate sin resolver".
 - El organizador puede deshacer una decisión de empate.
 - Las filas sin desempate manual se rehacen solas; una decisión se descarta al cambiar los números de los equipos empatados.
+
+## Parte 2: qué hay
+
+| Dónde | Qué hace |
+|---|---|
+| `division/[id]` | Fila **Líderes** |
+| `leaders/[id]` | Los 10 primeros en puntos por partido, puntos totales, triples (solo 5x5), canastas de 2 y de 1 |
+| `team/[id]` | Sección **Estadísticas**; al tocar un jugador, totales y promedios |
+| `sheet/[id]` | En un partido finalizado, el organizador tiene **Corregir quién jugó**, con motivo |
+
+Backend: `supabase/migrations/20261225000004_player_stats.sql`. Nada se guarda: se suma al consultarlo.
+
+### Antes de probar
+
+```powershell
+npx supabase db push --remote
+```
+
+```powershell
+npm start
+```
+
+### Pasos para probar
+
+1. Abre un equipo con partidos finalizados: en **Estadísticas**, suma a mano los puntos de un jugador y divide entre sus partidos.
+2. Entra a **Líderes** y cambia de lista. En promedio solo salen quienes jugaron la mitad de los partidos de su equipo.
+3. Finaliza otro partido y vuelve: los números deben cambiar.
+4. **Corregir hoja → Corregir quién jugó:** marca a alguien, escribe el motivo y guarda. Sube sus partidos jugados y baja su promedio.
+5. Desmarca a quien anotó: sigue contando.
+6. Marca un partido como **no presentado**: no cambia el promedio de nadie.
+7. **3x3:** no aparece "Triples".
+8. Entra como anotador: ve líderes y estadísticas, sin corregir.
+
+Los tiros desconocidos ("—" y "Dato conocido en X de Y partidos") no se pueden crear desde la app: la hoja digital siempre tiene el desglose. Llegarán con la foto (fase 6); hoy se prueban en las pruebas automáticas.
+
+### Qué se comprobó
+
+- 193 pruebas (13 nuevas) y revisión de tipos.
+- En el navegador a 375 px, contra un servidor local con las migraciones reales: líderes, estadísticas del equipo con tiros desconocidos y corregir quién jugó.
+
+### Sin comprobar
+
+- Supabase real y iPhone.
+- Letra grande, lector de pantalla, horizontal, tableta y Android en las pantallas de esta parte.
+- 3x3, la vista del anotador y la liga vencida en pantalla (sus reglas sí tienen pruebas).
+
+### Pendiente para la fase 6
+
+Corregir una hoja o quién jugó rehace las estadísticas desde las capturas. Un partido leído de una foto no tiene capturas, así que habrá que resolverlo antes de guardar lecturas.
+
+### Decisiones tomadas al construir
+
+- El equipo que se muestra de un jugador es el actual; quien salió de la categoría conserva el último con el que jugó.
+- Los promedios se redondean a un decimal y los líderes que muestran el mismo número comparten lugar. Si hay empate en el 10, salen todos.
+- Los líderes incluyen todos los partidos finalizados de la categoría.

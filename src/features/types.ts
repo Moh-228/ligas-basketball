@@ -207,3 +207,46 @@ export interface Standings {
   ungrouped_teams: number;
   rows: StandingRow[];
 }
+
+export type LeaderCategory = 'points_average' | 'points' | 'made_3' | 'made_2' | 'made_1';
+
+/** Totals of one player in a division. Null means never known, which is not zero. */
+export interface PlayerStats {
+  player_id: string;
+  team_id: string;
+  team_name: string;
+  jersey: string;
+  name: string;
+  games: number;
+  points: number | null;
+  points_games: number;
+  points_average: number | null;
+  made_1: number | null;
+  made_1_games: number;
+  made_1_average: number | null;
+  made_2: number | null;
+  made_2_games: number;
+  made_2_average: number | null;
+  made_3: number | null;
+  made_3_games: number;
+  made_3_average: number | null;
+  fouls: number | null;
+  fouls_games: number;
+  fouls_average: number | null;
+}
+
+export interface Leader {
+  category: LeaderCategory;
+  position: number;
+  player_id: string;
+  value: number;
+  games: number;
+  /** Games where that number is known. */
+  known_games: number;
+}
+
+export interface DivisionStats {
+  modality: Modality;
+  players: PlayerStats[];
+  leaders: Leader[];
+}

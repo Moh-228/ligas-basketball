@@ -11,6 +11,7 @@ import type {
   DeletionPreview,
   Division,
   DivisionFormat,
+  DivisionStats,
   GroupTeam,
   Invitation,
   League,
@@ -458,6 +459,25 @@ export async function setTieOrder(division: string, teams: string[]) {
 
 export async function clearTieOrder(division: string, team: string) {
   unwrap(await supabase.rpc('clear_tie_order', { division, team }));
+}
+
+export const getPlayerStats = async (division: string) =>
+  unwrap<DivisionStats>(await supabase.rpc('get_player_stats', { division }));
+
+export async function correctAttendance(
+  match: string,
+  revision: number,
+  players: string[],
+  reason: string,
+) {
+  unwrap(
+    await supabase.rpc('correct_attendance', {
+      match,
+      expected_revision: revision,
+      players,
+      reason,
+    }),
+  );
 }
 
 // Account -------------------------------------------------------------------------

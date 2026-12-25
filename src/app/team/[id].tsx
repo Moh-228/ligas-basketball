@@ -4,6 +4,7 @@ import { useLocalSearchParams } from 'expo-router';
 import { User } from 'lucide-react-native';
 import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
+import { PlayerStatsList } from '@/components/PlayerStatsList';
 import {
   AppText,
   Button,
@@ -19,6 +20,7 @@ import {
 import {
   addPlayer,
   getLeague,
+  getPlayerStats,
   getTeam,
   listPlayers,
   listRoster,
@@ -38,16 +40,17 @@ export default function TeamScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const query = useLoad(async () => {
     const team = await getTeam(id);
-    const [league, roster, players] = await Promise.all([
+    const [league, roster, players, stats] = await Promise.all([
       getLeague(team.organization_id),
       listRoster(id),
       listPlayers(team.organization_id),
+      getPlayerStats(team.division_id),
     ]);
     roster.sort((a, b) => byJersey(a.jersey_number, b.jersey_number));
     const urls = await photoUrls(
       roster.flatMap((entry) => (entry.players.photo_path ? [entry.players.photo_path] : [])),
     );
-    return { team, league, roster, players, urls };
+    return { team, league, roster, players, stats, urls };
   }, id);
   const [open, setOpen] = useState<string>();
   const { run, busy, error } = useAction();
@@ -69,7 +72,7 @@ export default function TeamScreen() {
   return (
     <Screen>
       <Loaded {...query}>
-        {({ team, league, roster, players, urls }) => {
+        {({ team, league, roster, players, stats, urls }) => {
           const canEdit = league.role === 'organizer' && league.writable;
           return (
             <>
@@ -132,6 +135,12 @@ export default function TeamScreen() {
                     </Section>
                   );
                 })}
+              </Section>
+              <Section title={t.stats.title}>
+                <PlayerStatsList
+                  players={stats.players.filter((player) => player.team_id === team.id)}
+                  modality={stats.modality}
+                />
               </Section>
               {canEdit ? (
                 <AddPlayer

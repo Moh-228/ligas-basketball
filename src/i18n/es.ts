@@ -206,6 +206,10 @@ export const t = {
     whoHelp: 'Desmarca a quien no llegó. Puedes cambiarlo durante el partido.',
     start: 'Empezar a anotar',
     players: 'Cambiar quién juega',
+    correctPlayers: 'Corregir quién jugó',
+    correctPlayersHelp:
+      'De aquí salen los partidos jugados. Quien tiene canastas o faltas cuenta aunque lo desmarques.',
+    savePlayers: 'Guardar quién jugó',
     busy: (name: string) => `${name} está capturando este partido.`,
     lastSync: (time: string) => `Última sincronización: ${time}.`,
     neverSync: 'Todavía no ha enviado capturas.',
@@ -398,6 +402,30 @@ export const t = {
         ? '1 partido entre grupos distintos no cuenta en la tabla.'
         : `${n} partidos entre grupos distintos no cuentan en la tabla.`,
     elimination: 'La eliminación directa no tiene tabla de posiciones.',
+  },
+  stats: {
+    title: 'Estadísticas',
+    leaders: 'Líderes',
+    category: 'Ver líderes de',
+    categories: {
+      points_average: 'Puntos por partido',
+      points: 'Puntos totales',
+      made_3: 'Triples',
+      made_2: 'Canastas de 2',
+      made_1: 'Canastas de 1',
+    },
+    noLeaders: 'Aún no hay datos. Cuentan los partidos finalizados.',
+    averageRule: 'Aparecen quienes jugaron al menos la mitad de los partidos de su equipo.',
+    games: (n: number) => (n === 1 ? '1 partido' : `${n} partidos`),
+    known: (known: number, games: number) => `Dato conocido en ${known} de ${games} partidos`,
+    summary: (games: string, points: string) => `${games} · ${points} pts por partido`,
+    points: 'Puntos',
+    fouls: 'Faltas',
+    line: (label: string, total: string, average: string) =>
+      `${label}: ${total} · ${average} por partido`,
+    empty: 'Aún no hay estadísticas. Cuentan los partidos finalizados.',
+    position: (position: number, name: string, team: string, value: string) =>
+      `Lugar ${position}, ${name}, ${team}: ${value}`,
   },
   errors: {
     tieChanged: 'El empate cambió. Revisa la tabla y vuelve a intentarlo.',

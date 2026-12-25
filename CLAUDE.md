@@ -21,8 +21,10 @@ Expo (última estable), React Native, TypeScript estricto, Expo Router. Supabase
 - **1** (modelo, migraciones, RLS, datos de ejemplo): [docs/FASE-1.md](docs/FASE-1.md).
 - **2** (cuentas, ligas, anotadores, suscripción, competencias, equipos, jugadores): terminada el 2026-12-24; el usuario confirmó que funciona en Supabase real y en su iPhone. [docs/FASE-2.md](docs/FASE-2.md).
 - **3** (calendario, partidos, hoja digital con y sin conexión): terminada el 2026-12-25; el usuario confirmó que funciona. [docs/FASE-3.md](docs/FASE-3.md).
+- **4** (tabla, desempates, estadísticas y líderes): terminada el 2026-12-25; el usuario confirmó que funciona. [docs/FASE-4.md](docs/FASE-4.md).
 
 ## Decisiones (no están en PROMPT.md)
+- Desempates: diferencia y puntos a favor de todos los partidos de la tabla; al separarse un empate, los que siguen iguales vuelven al primer criterio. No presentarse ambos es derrota para los dos.
 - Acceso con código por correo (OTP), sin contraseña. Supabase necesita SMTP propio y `{{ .Token }}` en las plantillas "Confirm sign up" y "Magic link or OTP".
 - La invitación no envía correo: se comparte el código (vence en 7 días) o la persona la ve al entrar.
 - Prueba gratis de 30 días, solo en la primera liga del organizador. Una suscripción activa vencida tiene 7 días de margen antes de quedar en solo lectura.
@@ -36,8 +38,10 @@ Expo (última estable), React Native, TypeScript estricto, Expo Router. Supabase
 - Probar en Android, con lector de pantalla, letra grande y tableta.
 - `delete-account` usa las claves antiguas (`SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY`): confirmar que eliminar la cuenta funciona en el proyecto real.
 - Para publicar: servicio de correo con dominio propio.
-- Desempates: fase 4. Eliminatorias: fase 5. Iconos y pantalla de arranque: fase 7.
+- Fase 5: no armar eliminatorias con un empate sin resolver que afecte quién clasifica o los cruces.
+- Fase 6: corregir una hoja o quién jugó rehace las estadísticas desde las capturas; resolverlo para partidos leídos de una foto.
+- Iconos y pantalla de arranque: fase 7.
 - Fase 0 (prueba de lectura, [docs/PLAN-FASE-0.md](docs/PLAN-FASE-0.md)): aprobada, esperando hojas reales; debe cerrarse antes de la fase 6.
 
 ## Fase actual
-Ninguna en curso. Sigue la **fase 4**: no empezarla sin el visto bueno del usuario.
+Ninguna en curso. Sigue la **fase 5** (eliminatorias): no empezarla sin el visto bueno del usuario.
