@@ -58,6 +58,12 @@ export default function DivisionScreen() {
               </AppText>
               {league.writable ? null : <Notice kind="warning" message={t.common.readOnly} />}
               <Section>
+                <ListRow title={t.schedule.title} onPress={() => router.push(`/schedule/${id}`)} />
+                {canEdit && division.format === 'groups_playoffs' ? (
+                  <ListRow title={t.groups.title} onPress={() => router.push(`/groups/${id}`)} />
+                ) : null}
+              </Section>
+              <Section title={t.teams.title}>
                 {teams.length === 0 ? <Empty message={t.teams.empty} /> : null}
                 {teams.map((team) => (
                   <ListRow

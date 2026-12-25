@@ -91,10 +91,89 @@ export interface Invitation {
   expires_at: string;
 }
 
+export interface Venue {
+  id: string;
+  name: string;
+}
+
+export interface GroupTeam {
+  team_id: string;
+  groups: { name: string };
+}
+
+export type MatchStatus = 'scheduled' | 'in_progress' | 'finished' | 'forfeit';
+
+export interface Match {
+  match_id: string;
+  organization_id: string;
+  division_id: string;
+  league_name: string;
+  competition_name: string;
+  modality: Modality;
+  category_name: string;
+  branch: Branch;
+  round: number | null;
+  group_name: string | null;
+  home_team_id: string;
+  home_name: string;
+  away_team_id: string;
+  away_name: string;
+  venue_id: string | null;
+  venue_name: string | null;
+  local_date: string | null;
+  local_time: string | null;
+  scorer_user_id: string | null;
+  scorer_name: string | null;
+  status: MatchStatus;
+  home_score: number | null;
+  away_score: number | null;
+  forfeit_home: boolean;
+  forfeit_away: boolean;
+}
+
+export interface SheetPlayer {
+  team_id: string;
+  player_id: string;
+  jersey: string;
+  name: string;
+}
+
+export interface Sheet {
+  match_id: string;
+  status: MatchStatus;
+  revision: number;
+  writable: boolean;
+  organizer: boolean;
+  modality: Modality;
+  rules: import('./scoresheet').SheetRules;
+  home: { id: string; name: string };
+  away: { id: string; name: string };
+  players: SheetPlayer[];
+  attendance: string[];
+  events: import('./scoresheet').SheetEvent[];
+}
+
+export interface SheetClaim {
+  mine: boolean;
+  can_take_over: boolean;
+  holder: string | null;
+  last_sync_at: string | null;
+}
+
 export interface DeletionPreview {
   organization_id: string;
   name: string;
   teams: number;
   matches: number;
   scorers: number;
+}
+
+/** What one phone sent that does not count yet. */
+export interface HeldVersion {
+  device_id: string;
+  holder: string | null;
+  captures: number;
+  /** The score if this phone's version replaced the official one. */
+  home_score: number;
+  away_score: number;
 }

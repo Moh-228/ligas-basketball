@@ -2,6 +2,7 @@
 // screens only hide what would be refused.
 import { supabase, unwrap } from '@/lib/supabase';
 import type {
+  HeldVersion,
   Branch,
   Category,
   Competition,
@@ -10,16 +11,24 @@ import type {
   DeletionPreview,
   Division,
   DivisionFormat,
+  GroupTeam,
   Invitation,
   League,
+  Match,
   Member,
   Modality,
   PendingInvitation,
   Player,
   RosterEntry,
+  Sheet,
+  SheetClaim,
   Subscription,
   Team,
+  Venue,
 } from './types';
+import type { PlannedMatch } from './schedule';
+import type { SheetEvent } from './scoresheet';
+import type { SyncResult } from '@/lib/eventQueue';
 
 export const myLeagues = async () => unwrap<League[]>(await supabase.rpc('my_leagues'));
 
@@ -272,6 +281,162 @@ export async function revokeScorer(org: string, user: string) {
       .select('user_id')
       .single(),
   );
+}
+
+// Venues, groups and matches ------------------------------------------------------
+
+export const listVenues = async (org: string) =>
+  unwrap<Venue[]>(
+    await supabase.from('venues').select('id, name').eq('organization_id', org).order('name'),
+  );
+
+export async function createVenue(org: string, name: string) {
+  unwrap(await supabase.from('venues').insert({ organization_id: org, name }));
+}
+
+export async function deleteVenue(id: string) {
+  unwrap(await supabase.from('venues').delete().eq('id', id).select('id').single());
+}
+
+export const listGroupTeams = async (division: string) =>
+  unwrap<GroupTeam[]>(
+    (await supabase
+      .from('group_teams')
+      .select('team_id, groups(name)')
+      .eq('division_id', division)) as never,
+  );
+
+export async function saveGroups(division: string, groups: string[][]) {
+  unwrap(await supabase.rpc('save_groups', { division, team_groups: groups }));
+}
+
+export const listMatches = async (filter: { org?: string; division?: string; match?: string } = {}) =>
+  unwrap<Match[]>(await supabase.rpc('match_list', filter));
+
+export async function saveSchedule(
+  division: string,
+  matches: PlannedMatch[],
+  replaceExisting: boolean,
+) {
+  unwrap(
+    await supabase.rpc('save_schedule', {
+      division,
+      items: matches,
+      replace_existing: replaceExisting,
+    }),
+  );
+}
+
+export interface MatchInput {
+  id: string | null;
+  division: string;
+  round: number | null;
+  home: string;
+  away: string;
+  venue: string | null;
+  date: string | null;
+  time: string | null;
+  scorer: string | null;
+}
+
+export async function saveMatch(match: MatchInput) {
+  unwrap(
+    await supabase.rpc('save_match', {
+      division: match.division,
+      match: match.id,
+      round: match.round,
+      home: match.home,
+      away: match.away,
+      venue: match.venue,
+      day: match.date,
+      hour: match.time,
+      scorer: match.scorer,
+    }),
+  );
+}
+
+export async function moveRound(division: string, round: number, date: string) {
+  unwrap(await supabase.rpc('move_round', { division, round_number: round, new_day: date }));
+}
+
+export async function deleteMatch(id: string) {
+  // Fails when nothing was deleted, e.g. the match already has captures.
+  unwrap(await supabase.from('matches').delete().eq('id', id).select('id').single());
+}
+
+export async function forfeitMatch(match: string, homeAbsent: boolean, awayAbsent: boolean) {
+  unwrap(
+    await supabase.rpc('forfeit_match', {
+      match,
+      home_absent: homeAbsent,
+      away_absent: awayAbsent,
+    }),
+  );
+}
+
+export async function cancelForfeit(match: string) {
+  unwrap(await supabase.rpc('cancel_forfeit', { match }));
+}
+
+// Scoresheet ----------------------------------------------------------------------
+
+export const openSheet = async (match: string, device: string, takeOver = false) =>
+  unwrap<SheetClaim>(await supabase.rpc('open_sheet', { match, device, take_over: takeOver }));
+
+export const getSheet = async (match: string) =>
+  unwrap<Sheet>(await supabase.rpc('get_sheet', { match }));
+
+export async function saveAttendance(match: string, device: string, players: string[]) {
+  unwrap(await supabase.rpc('save_attendance', { match, device, players }));
+}
+
+export const syncEvents = async (match: string, device: string, items: SheetEvent[]) =>
+  unwrap<SyncResult>(await supabase.rpc('sync_events', { match, device, items }));
+
+export async function finishMatch(match: string, device: string, expected: string[]) {
+  unwrap(await supabase.rpc('finish_match', { match, device, expected }));
+}
+
+export async function correctMatch(
+  match: string,
+  revision: number,
+  items: SheetEvent[],
+  reason: string,
+) {
+  unwrap(
+    await supabase.rpc('correct_match', { match, expected_revision: revision, items, reason }),
+  );
+}
+
+export async function changeToForfeit(
+  match: string,
+  revision: number,
+  homeAbsent: boolean,
+  awayAbsent: boolean,
+  reason: string,
+) {
+  unwrap(
+    await supabase.rpc('change_to_forfeit', {
+      match,
+      expected_revision: revision,
+      home_absent: homeAbsent,
+      away_absent: awayAbsent,
+      reason,
+    }),
+  );
+}
+
+/** Matches with captures waiting for the organizer. */
+export const heldMatches = async () =>
+  unwrap<{ match_id: string }[]>(
+    await supabase.from('match_events').select('match_id').eq('state', 'held'),
+  ).map((row) => row.match_id);
+
+export const getHeld = async (match: string) =>
+  unwrap<HeldVersion[]>(await supabase.rpc('get_held', { match }));
+
+export async function resolveHeld(match: string, from: string, useIt: boolean, device: string) {
+  unwrap(await supabase.rpc('resolve_held', { match, held_device: from, use_it: useIt, device }));
 }
 
 // Account -------------------------------------------------------------------------

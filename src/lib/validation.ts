@@ -21,5 +21,14 @@ export function slugify(name: string): string {
 export const formatDate = (iso: string) =>
   new Date(iso).toLocaleDateString('es-MX', { day: 'numeric', month: 'long', year: 'numeric' });
 
+/** A calendar day ('YYYY-MM-DD') as "sáb, 6 mar", without shifting it by time zone. */
+export const formatDay = (date: string) =>
+  new Date(`${date}T00:00:00Z`).toLocaleDateString('es-MX', {
+    weekday: 'short',
+    day: 'numeric',
+    month: 'short',
+    timeZone: 'UTC',
+  });
+
 /** Sorts "00", "0", "4", "12" the way they are read on a sheet. */
 export const byJersey = (a: string, b: string) => Number(a) - Number(b) || b.length - a.length;

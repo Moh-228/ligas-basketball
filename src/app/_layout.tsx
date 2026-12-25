@@ -10,6 +10,7 @@ import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
 import { useEffect } from 'react';
 import { t } from '@/i18n/es';
+import { useAutoSync } from '@/lib/offline';
 import { SessionProvider, useSession } from '@/lib/session';
 import { colors, fonts } from '@/theme';
 
@@ -24,6 +25,7 @@ function Navigator() {
     SourceSans3_700Bold,
   });
   const ready = !loading && (fontsLoaded || Boolean(fontError));
+  useAutoSync();
 
   useEffect(() => {
     if (ready) void SplashScreen.hideAsync();
@@ -44,10 +46,9 @@ function Navigator() {
         <Stack.Screen name="sign-in" options={{ headerShown: false }} />
       </Stack.Protected>
       <Stack.Protected guard={Boolean(session)}>
-        <Stack.Screen name="index" options={{ title: t.leagues.title }} />
+        <Stack.Screen name="(tabs)" options={{ headerShown: false, title: t.common.back }} />
         <Stack.Screen name="create-league" options={{ title: t.leagues.create }} />
         <Stack.Screen name="join" options={{ title: t.leagues.join }} />
-        <Stack.Screen name="account" options={{ title: t.account.title }} />
         <Stack.Screen name="league/[id]/index" options={{ title: '' }} />
         <Stack.Screen name="league/[id]/categories" options={{ title: t.league.categories }} />
         <Stack.Screen name="league/[id]/scorers" options={{ title: t.league.scorers }} />
@@ -58,6 +59,12 @@ function Navigator() {
         <Stack.Screen name="competition/[id]" options={{ title: '' }} />
         <Stack.Screen name="division/[id]" options={{ title: t.teams.title }} />
         <Stack.Screen name="team/[id]" options={{ title: t.players.title }} />
+        <Stack.Screen name="league/[id]/venues" options={{ title: t.venues.title }} />
+        <Stack.Screen name="schedule/[id]" options={{ title: t.schedule.title }} />
+        <Stack.Screen name="generate/[id]" options={{ title: t.schedule.generate }} />
+        <Stack.Screen name="groups/[id]" options={{ title: t.groups.title }} />
+        <Stack.Screen name="match/[id]" options={{ title: t.matches.one }} />
+        <Stack.Screen name="sheet/[id]" options={{ title: t.sheet.title }} />
       </Stack.Protected>
     </Stack>
   );

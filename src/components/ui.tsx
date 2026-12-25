@@ -173,6 +173,53 @@ export function ChoiceGroup<T extends string>({
   );
 }
 
+/** Like ChoiceGroup, for several answers. */
+export function CheckGroup({
+  label,
+  options,
+  values,
+  onChange,
+}: {
+  label: string;
+  options: { value: string; label: string }[];
+  values: string[];
+  onChange: (values: string[]) => void;
+}) {
+  return (
+    <View style={styles.field} accessibilityLabel={label}>
+      <AppText variant="label">{label}</AppText>
+      <View style={styles.choices}>
+        {options.map((option) => {
+          const checked = values.includes(option.value);
+          return (
+            <Pressable
+              key={option.value}
+              accessibilityRole="checkbox"
+              accessibilityState={{ checked }}
+              onPress={() =>
+                onChange(
+                  checked
+                    ? values.filter((value) => value !== option.value)
+                    : [...values, option.value],
+                )
+              }
+              style={({ pressed }) => [
+                styles.choice,
+                checked && styles.choiceSelected,
+                pressed && styles.pressed,
+              ]}
+            >
+              <AppText variant="label" style={checked ? { color: colors.onPrimary } : null}>
+                {option.label}
+              </AppText>
+            </Pressable>
+          );
+        })}
+      </View>
+    </View>
+  );
+}
+
 export function ListRow({
   title,
   subtitle,

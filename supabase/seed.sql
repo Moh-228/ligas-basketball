@@ -108,6 +108,12 @@ begin
   select org, match_done, 'score', team_id, player_id, 2, 1, scorer
   from public.roster_entries where team_id = team[1] order by jersey_number limit 1;
 
+  insert into public.match_captures (match_id, organization_id, user_id, device_id)
+    values (match_done, org, scorer, (p || '9200000-0000-0000-0000-000000000000')::uuid);
+  insert into public.match_attendance (organization_id, match_id, team_id, player_id)
+    select org, match_done, team_id, player_id from public.roster_entries
+    where team_id in (team[1], team[2]);
+
   insert into public.standings (organization_id, division_id, group_id, team_id, position,
       played, wins, losses, table_points)
   values (org, div, grp, team[1], 1, 1, 1, 0, 2), (org, div, grp, team[2], 2, 1, 0, 1, 1);

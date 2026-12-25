@@ -1,7 +1,16 @@
 import { t } from '../i18n/es.ts';
 
+const network = /failed to fetch|network request failed|fetch failed/i;
+
+const messageOf = (error: unknown) =>
+  typeof error === 'object' && error !== null && 'message' in error
+    ? String(error.message)
+    : String(error);
+
+export const isNetworkError = (error: unknown) => network.test(messageOf(error));
+
 const rules: [RegExp, string][] = [
-  [/failed to fetch|network request failed|fetch failed/i, t.errors.offline],
+  [network, t.errors.offline],
   [/error sending .*(email|mail)|email address not authorized/i, t.errors.emailNotSent],
   [/invalid invitation/i, t.errors.invitation],
   [/read only/i, t.errors.readOnly],
@@ -9,6 +18,16 @@ const rules: [RegExp, string][] = [
   [/organizations_slug/i, t.errors.slugTaken],
   [/roster_entries_team_id_jersey_number/i, t.errors.numberTaken],
   [/roster_entries_division_id_player_id/i, t.errors.alreadyInDivision],
+  [/cannot end tied/i, t.errors.tied],
+  [/another phone is capturing/i, t.errors.otherPhone],
+  [/captures were not sent/i, t.errors.notSent],
+  [/someone else changed/i, t.errors.changed],
+  [/match is closed/i, t.errors.closed],
+  [/match already started/i, t.errors.matchStarted],
+  [/schedule already saved/i, t.errors.scheduleSaved],
+  [/delete the schedule/i, t.errors.groupsLocked],
+  [/scorer has no access/i, t.errors.scorerNoAccess],
+  [/matches_organization_id_venue_id/i, t.errors.venueInUse],
   [/duplicate key/i, t.errors.duplicate],
   [/token has expired|otp|invalid token/i, t.errors.auth],
   [/rate limit|too many/i, t.errors.rateLimit],
@@ -16,10 +35,7 @@ const rules: [RegExp, string][] = [
 
 /** Turns any thrown value into a message the user can act on. */
 export function errorMessage(error: unknown): string {
-  const text =
-    typeof error === 'object' && error !== null && 'message' in error
-      ? String(error.message)
-      : String(error);
+  const text = messageOf(error);
   // The real cause shows up in the Metro terminal while developing.
   if ((globalThis as { __DEV__?: boolean }).__DEV__) console.warn('Request failed:', text);
   return rules.find(([pattern]) => pattern.test(text))?.[1] ?? t.errors.generic;

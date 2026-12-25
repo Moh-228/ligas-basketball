@@ -20,6 +20,7 @@ Expo (última estable), React Native, TypeScript estricto, Expo Router. Supabase
 ## Fases terminadas
 - **1** (modelo, migraciones, RLS, datos de ejemplo): [docs/FASE-1.md](docs/FASE-1.md).
 - **2** (cuentas, ligas, anotadores, suscripción, competencias, equipos, jugadores): terminada el 2026-12-24; el usuario confirmó que funciona en Supabase real y en su iPhone. [docs/FASE-2.md](docs/FASE-2.md).
+- **3** (calendario, partidos, hoja digital con y sin conexión): terminada el 2026-12-25; el usuario confirmó que funciona. [docs/FASE-3.md](docs/FASE-3.md).
 
 ## Decisiones (no están en PROMPT.md)
 - Acceso con código por correo (OTP), sin contraseña. Supabase necesita SMTP propio y `{{ .Token }}` en las plantillas "Confirm sign up" y "Magic link or OTP".
@@ -35,8 +36,8 @@ Expo (última estable), React Native, TypeScript estricto, Expo Router. Supabase
 - Probar en Android, con lector de pantalla, letra grande y tableta.
 - `delete-account` usa las claves antiguas (`SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY`): confirmar que eliminar la cuenta funciona en el proyecto real.
 - Para publicar: servicio de correo con dominio propio.
-- Pestañas inferiores: fase 3. Desempates: fase 4. Eliminatorias: fase 5. Iconos y pantalla de arranque: fase 7.
+- Desempates: fase 4. Eliminatorias: fase 5. Iconos y pantalla de arranque: fase 7.
 - Fase 0 (prueba de lectura, [docs/PLAN-FASE-0.md](docs/PLAN-FASE-0.md)): aprobada, esperando hojas reales; debe cerrarse antes de la fase 6.
 
 ## Fase actual
-**Fase 3**: calendario, partidos y hoja digital (con deshacer y sin conexión). Sin empezar.
+Ninguna en curso. Sigue la **fase 4**: no empezarla sin el visto bueno del usuario.

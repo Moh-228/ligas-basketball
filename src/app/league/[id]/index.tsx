@@ -58,6 +58,12 @@ export default function LeagueHome() {
                 />
                 {organizer ? (
                   <ListRow
+                    title={t.venues.title}
+                    onPress={() => router.push(`/league/${id}/venues`)}
+                  />
+                ) : null}
+                {organizer ? (
+                  <ListRow
                     title={t.league.scorers}
                     onPress={() => router.push(`/league/${id}/scorers`)}
                   />

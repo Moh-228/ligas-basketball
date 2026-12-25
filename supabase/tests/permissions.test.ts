@@ -11,9 +11,13 @@ before(async () => {
 after(() => db.close());
 
 // Team 3 plays the next match; team 1 plays the finished and the unassigned ones.
-const event = (match: string, user: string, team = match === ids.matchNextA ? 3 : 1) =>
-  `insert into public.match_events (organization_id, match_id, kind, team_id, points, created_by)
-   values ('${ids.orgA}', '${match}', 'score', 'a6000000-0000-0000-0000-00000000000${team}', 2, '${user}')`;
+const event = (match: string, team = match === ids.matchNextA ? 3 : 1) =>
+  `select public.sync_events('${match}', gen_random_uuid(), jsonb_build_array(jsonb_build_object(
+     'id', gen_random_uuid(), 'kind', 'score', 'points', 2,
+     'team_id', 'a6000000-0000-0000-0000-00000000000${team}'))) as v`;
+const sent = async (run: Run, sql: string) =>
+  (await run<{ v: { applied: string[]; held: string[]; rejected: { message: string }[] } }>(sql))
+    .rows[0]!.v;
 
 const newPlayer = `insert into public.players (organization_id, first_name) values ('${ids.orgA}', 'Nuevo')`;
 
@@ -26,21 +30,18 @@ const rejected = (run: Run, sql: string, pattern = /row-level security|permissio
 describe('scorer', () => {
   test('captures an assigned open match', async () => {
     await as(db, ids.scorer, async (run) => {
-      assert.equal((await run(event(ids.matchNextA, ids.scorer))).affectedRows, 1);
+      assert.equal((await sent(run, event(ids.matchNextA))).applied.length, 1);
     });
   });
 
-  for (const [name, match] of [
-    ['an unassigned match', ids.matchFreeA],
-    ['a finished match', ids.matchDoneA],
-  ] as const) {
-    test(`cannot capture ${name}`, async () => {
-      await as(db, ids.scorer, (run) => rejected(run, event(match, ids.scorer)));
-    });
-  }
+  test('cannot capture an unassigned match', async () => {
+    await as(db, ids.scorer, (run) => rejected(run, event(ids.matchFreeA), /not allowed/));
+  });
 
-  test('cannot capture in the name of someone else', async () => {
-    await as(db, ids.scorer, (run) => rejected(run, event(ids.matchNextA, ids.organizerA)));
+  test('what is sent to a finished match does not count', async () => {
+    await as(db, ids.scorer, async (run) => {
+      assert.equal((await sent(run, event(ids.matchDoneA))).held.length, 1);
+    });
   });
 
   test('cannot manage the league', async () => {
@@ -51,14 +52,14 @@ describe('scorer', () => {
     await as(db, ids.scorer, (run) => rejected(run, `delete from public.match_events`));
   });
 
-  test('once revoked, reads and writes nothing, and captures remain', async () => {
+  test('once revoked, reads nothing, what it sends is set aside, and captures remain', async () => {
     const revoke = `update public.memberships set status = 'revoked' where user_id = '${ids.scorer}'`;
     await as(
       db,
       ids.scorer,
       async (run) => {
         assert.equal((await run(`select 1 from public.matches`)).rows.length, 0);
-        await rejected(run, event(ids.matchNextA, ids.scorer));
+        assert.equal((await sent(run, event(ids.matchNextA))).held.length, 1);
       },
       revoke,
     );
@@ -75,9 +76,9 @@ describe('scorer', () => {
 });
 
 describe('organizer', () => {
-  test('captures and corrects any match, leaving an audit entry', async () => {
+  test('changes to a finished match leave an audit entry', async () => {
     await as(db, ids.organizerA, async (run) => {
-      await run(`update public.matches set away_score = 31 where id = '${ids.matchDoneA}'`);
+      await run(`update public.matches set scheduled_at = now() where id = '${ids.matchDoneA}'`);
       const log = await run(
         `select 1 from public.audit_log where actor_id = '${ids.organizerA}'`,
       );
@@ -122,7 +123,7 @@ describe('subscription', () => {
         assert.equal((await run(newPlayer)).affectedRows, 1);
       }, subscription(state));
       await as(db, ids.scorer, async (run) => {
-        assert.equal((await run(event(ids.matchNextA, ids.scorer))).affectedRows, 1);
+        assert.equal((await sent(run, event(ids.matchNextA))).applied.length, 1);
       }, subscription(state));
     });
   }
@@ -133,7 +134,9 @@ describe('subscription', () => {
         assert.equal((await run(`select 1 from public.matches`)).rows.length, 3);
         await rejected(run, newPlayer);
       }, subscription(state));
-      await as(db, ids.scorer, (run) => rejected(run, event(ids.matchNextA, ids.scorer)), subscription(state));
+      await as(db, ids.scorer, async (run) => {
+        assert.equal((await sent(run, event(ids.matchNextA))).held.length, 1);
+      }, subscription(state));
       await as(db, null, async (run) => {
         assert.equal((await run(`select * from public.public_matches('liga-norte')`)).rows.length, 3);
       }, subscription(state));
@@ -170,9 +173,10 @@ describe('data rules', () => {
 
   test('a team event must belong to a team playing the match', async () => {
     // Teams 1 and 2 do not play in the next match (3 against 4).
-    await as(db, ids.scorer, (run) =>
-      rejected(run, event(ids.matchNextA, ids.scorer, 1), /does not play/),
-    );
+    await as(db, ids.scorer, async (run) => {
+      const result = await sent(run, event(ids.matchNextA, 1));
+      assert.match(result.rejected[0]!.message, /does not play/);
+    });
   });
 
   test('3x3 rejects 3-point baskets', async () => {

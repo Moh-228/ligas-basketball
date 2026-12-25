@@ -1,0 +1,449 @@
+import { useKeepAwake } from 'expo-keep-awake';
+import { router, useLocalSearchParams } from 'expo-router';
+import { useEffect, useRef, useState } from 'react';
+import { View } from 'react-native';
+import { Board } from '@/components/Board';
+import {
+  AppText,
+  Button,
+  CheckGroup,
+  ConfirmButton,
+  Field,
+  ListRow,
+  Loaded,
+  Notice,
+  Screen,
+  Section,
+} from '@/components/ui';
+import { changeToForfeit, correctMatch, getSheet, openSheet } from '@/features/api';
+import type { OfflineStore } from '@/features/offline';
+import { lastUndoable, playerLine, teamScore, type SheetEvent } from '@/features/scoresheet';
+import type { Sheet, SheetClaim } from '@/features/types';
+import { t } from '@/i18n/es';
+import { deviceId, newId, nextSequence } from '@/lib/device';
+import { errorMessage, isNetworkError } from '@/lib/errors';
+import { useAction, useLoad } from '@/lib/hooks';
+import { request, useOffline } from '@/lib/offline';
+import { byJersey } from '@/lib/validation';
+import { space } from '@/theme';
+
+const isOpen = (sheet: Sheet) => sheet.status === 'scheduled' || sheet.status === 'in_progress';
+
+export default function SheetScreen() {
+  const { id } = useLocalSearchParams<{ id: string }>();
+  useKeepAwake();
+  const store = useOffline();
+  const query = useLoad(async () => {
+    try {
+      // Send first, so the server's copy already has it.
+      if (store.view(id).unsent) await store.sync(id);
+      const mark = store.mark();
+      const sheet = await request(() => getSheet(id));
+      store.save(sheet, mark);
+      const claim =
+        sheet.writable && isOpen(sheet) && !store.view(id).finishing
+          ? await request(() => openSheet(id, deviceId()))
+          : null;
+      return { sheet, claim, offline: false };
+    } catch (error) {
+      const sheet = store.view(id).sheet;
+      if (!sheet || !isNetworkError(error)) throw error;
+      return { sheet, claim: null, offline: true };
+    }
+  }, id);
+
+  // The sheet uses the whole screen, so loading states get their own.
+  if (!query.data) {
+    return (
+      <Screen>
+        <Loaded {...query}>{() => null}</Loaded>
+      </Screen>
+    );
+  }
+  const { sheet, claim, offline } = query.data;
+  // The stored copy moves on when something is sent from this phone.
+  const state = store.view(sheet.match_id);
+  const status = state.sheet?.status ?? sheet.status;
+
+  if (claim && !claim.mine) {
+    return <Busy sheet={sheet} claim={claim} store={store} reload={query.reload} />;
+  }
+  if (sheet.writable && (state.finishing || (isOpen(sheet) && status === 'finished'))) {
+    return <Finished match={sheet.match_id} store={store} />;
+  }
+  if (sheet.writable && isOpen(sheet)) {
+    return <Live key={sheet.match_id} sheet={sheet} store={store} reload={query.reload} />;
+  }
+  if (sheet.status === 'finished' && sheet.organizer && sheet.writable && !offline) {
+    return <Correction sheet={sheet} reload={query.reload} />;
+  }
+  return <BoxScore sheet={sheet} />;
+}
+
+/** What the person should know about captures the server set aside or refused. */
+function ProblemNotice({ match, store }: { match: string; store: OfflineStore }) {
+  const problem = store.view(match).problem;
+  if (!problem) return null;
+  const text = [
+    problem.held > 0 ? t.offline.held(problem.held) : null,
+    problem.rejected > 0 ? t.sheet.rejected(problem.rejected) : null,
+    problem.error ? errorMessage(problem.error) : null,
+  ]
+    .filter(Boolean)
+    .join(' ');
+  return (
+    <View style={{ gap: space.xs }}>
+      <Notice kind="warning" message={text} />
+      <Button kind="secondary" label={t.offline.dismiss} onPress={() => store.dismissProblem(match)} />
+    </View>
+  );
+}
+
+function Finished({ match, store }: { match: string; store: OfflineStore }) {
+  const state = store.view(match);
+  const { run, busy, error } = useAction();
+  return (
+    <Screen>
+      <AppText variant="title">
+        {state.finishing ? t.sheet.finishedHere : t.sheet.finished}
+      </AppText>
+      {state.finishing ? (
+        <>
+          <Notice kind="warning" message={t.sheet.finishedHelp} />
+          {state.pending > 0 ? <AppText>{t.sheet.pending(state.pending)}</AppText> : null}
+          <Notice kind="error" message={error} />
+          <Button label={t.sheet.send} busy={busy} onPress={() => void run(() => store.sync(match))} />
+          <Button
+            kind="secondary"
+            label={t.sheet.keepScoring}
+            onPress={() => store.setFinishing(match, false)}
+          />
+        </>
+      ) : null}
+      <Button kind="secondary" label={t.sheet.back} onPress={() => router.back()} />
+    </Screen>
+  );
+}
+
+function Busy({
+  sheet,
+  claim,
+  store,
+  reload,
+}: {
+  sheet: Sheet;
+  claim: SheetClaim;
+  store: OfflineStore;
+  reload: () => Promise<void>;
+}) {
+  const { run, busy, error } = useAction();
+  const last = claim.last_sync_at
+    ? t.sheet.lastSync(
+        new Date(claim.last_sync_at).toLocaleTimeString('es-MX', {
+          hour: '2-digit',
+          minute: '2-digit',
+        }),
+      )
+    : t.sheet.neverSync;
+
+  return (
+    <Screen>
+      <AppText variant="title">{`${sheet.home.name} vs ${sheet.away.name}`}</AppText>
+      <Notice kind="warning" message={t.sheet.busy(claim.holder || t.scorers.noName)} />
+      <AppText>{last}</AppText>
+      <ProblemNotice match={sheet.match_id} store={store} />
+      <Notice kind="error" message={error} />
+      {claim.can_take_over ? (
+        <ConfirmButton
+          label={t.sheet.takeOver}
+          warning={t.sheet.takeOverWarning}
+          busy={busy}
+          onConfirm={() =>
+            void run(async () => {
+              await openSheet(sheet.match_id, deviceId(), true);
+              await reload();
+            })
+          }
+        />
+      ) : null}
+    </Screen>
+  );
+}
+
+function Attendance({
+  sheet,
+  initial,
+  onSave,
+}: {
+  sheet: Sheet;
+  initial: string[];
+  onSave: (players: string[]) => void;
+}) {
+  const [present, setPresent] = useState(() =>
+    initial.length > 0 ? initial : sheet.players.map((p) => p.player_id),
+  );
+
+  return (
+    <Screen>
+      <Section title={t.sheet.who}>
+        <AppText muted>{t.sheet.whoHelp}</AppText>
+        {[sheet.home, sheet.away].map((team) => (
+          <CheckGroup
+            key={team.id}
+            label={team.name}
+            values={present}
+            onChange={setPresent}
+            options={sheet.players
+              .filter((p) => p.team_id === team.id)
+              .sort((a, b) => byJersey(a.jersey, b.jersey))
+              .map((p) => ({ value: p.player_id, label: `#${p.jersey} ${p.name}` }))}
+          />
+        ))}
+      </Section>
+      <Button label={t.sheet.start} onPress={() => onSave(present)} />
+    </Screen>
+  );
+}
+
+function Live({
+  sheet,
+  store,
+  reload,
+}: {
+  sheet: Sheet;
+  store: OfflineStore;
+  reload: () => Promise<void>;
+}) {
+  const match = sheet.match_id;
+  const { events, attendance, pending, problem } = store.view(match);
+  const [editingPlayers, setEditingPlayers] = useState(false);
+  const [finishing, setFinishing] = useState(false);
+  const [tied, setTied] = useState(false);
+
+  // Anything set aside may mean another phone holds the match now.
+  const held = problem?.held ?? 0;
+  const seen = useRef(held);
+  useEffect(() => {
+    if (held > seen.current) void reload();
+    seen.current = held;
+  }, [held, reload]);
+
+  // Without network it stays on the phone and goes out later.
+  const send = () => void store.sync(match).catch(() => undefined);
+
+  const add = (added: SheetEvent[]) => {
+    store.add(match, added);
+    setFinishing(false);
+    setTied(false);
+    send();
+  };
+
+  const undo = () => {
+    const last = lastUndoable(events);
+    if (!last) return;
+    add([
+      {
+        id: newId(),
+        seq: nextSequence(),
+        created_at: new Date().toISOString(),
+        kind: 'void',
+        voided_event_id: last.id,
+      },
+    ]);
+  };
+
+  if ((attendance.length === 0 && events.length === 0) || editingPlayers) {
+    return (
+      <Attendance
+        sheet={sheet}
+        initial={attendance}
+        onSave={(players) => {
+          store.setAttendance(match, players);
+          setEditingPlayers(false);
+          send();
+        }}
+      />
+    );
+  }
+
+  const home = teamScore(events, sheet.home.id);
+  const away = teamScore(events, sheet.away.id);
+  const result = `${sheet.home.name} ${home} – ${away} ${sheet.away.name}`;
+
+  const finish = () => {
+    setFinishing(false);
+    if (home === away) return setTied(true);
+    store.setFinishing(match, true);
+    send();
+  };
+
+  return (
+    <Board
+      sheet={sheet}
+      events={events}
+      present={attendance}
+      onAdd={add}
+      onUndo={lastUndoable(events) ? undo : undefined}
+      status={
+        <View style={{ gap: space.xs }}>
+          <AppText variant="caption" muted accessibilityLiveRegion="polite">
+            {pending === 0 ? t.sheet.synced : t.sheet.pending(pending)}
+          </AppText>
+          <ProblemNotice match={match} store={store} />
+          {pending > 0 ? <Button kind="secondary" label={t.sheet.send} onPress={send} /> : null}
+        </View>
+      }
+      below={
+        <Button
+          kind="secondary"
+          label={t.sheet.players}
+          onPress={() => setEditingPlayers(true)}
+        />
+      }
+      footer={
+        <>
+          <Notice kind="error" message={tied ? t.errors.tied : undefined} />
+          {finishing ? (
+            <>
+              <Notice kind="warning" message={t.sheet.finishWarning(result)} />
+              <Button label={`${t.common.confirm}: ${t.sheet.finish}`} onPress={finish} />
+              <Button kind="secondary" label={t.common.cancel} onPress={() => setFinishing(false)} />
+            </>
+          ) : (
+            <Button kind="secondary" label={t.sheet.finish} onPress={() => setFinishing(true)} />
+          )}
+        </>
+      }
+    />
+  );
+}
+
+function Correction({ sheet, reload }: { sheet: Sheet; reload: () => Promise<void> }) {
+  // Each tap is one group, so undo takes back exactly what the last tap did.
+  const [draft, setDraft] = useState<SheetEvent[][]>([]);
+  const [reason, setReason] = useState('');
+  const [problem, setProblem] = useState<string>();
+  const [saved, setSaved] = useState(false);
+  const { run, busy, error } = useAction();
+
+  const known = new Set(sheet.events.map((event) => event.id));
+  const events = [...sheet.events, ...draft.flat().filter((event) => !known.has(event.id))];
+  const score = (list: SheetEvent[]) => [
+    teamScore(list, sheet.home.id),
+    teamScore(list, sheet.away.id),
+  ];
+  const [homeBefore, awayBefore] = score(sheet.events);
+  const [homeAfter, awayAfter] = score(events);
+  const describe = (home?: number, away?: number) =>
+    `${sheet.home.name} ${home} – ${away} ${sheet.away.name}`;
+
+  const withReason = (action: () => Promise<void>) => {
+    if (!reason.trim()) return setProblem(t.sheet.needReason);
+    setProblem(undefined);
+    setSaved(false);
+    void run(async () => {
+      await action();
+      await reload();
+    });
+  };
+
+  const save = () =>
+    withReason(async () => {
+      await correctMatch(sheet.match_id, sheet.revision, draft.flat(), reason.trim());
+      setDraft([]);
+      setReason('');
+      setSaved(true);
+    });
+
+  return (
+    <Board
+      sheet={sheet}
+      events={events}
+      present={[]}
+      onAdd={(added) => {
+        setDraft((old) => [...old, added]);
+        setSaved(false);
+      }}
+      onUndo={draft.length > 0 ? () => setDraft((old) => old.slice(0, -1)) : undefined}
+      status={<Notice kind="warning" message={t.sheet.correcting} />}
+      below={
+        <Section>
+          <AppText>{t.sheet.before(describe(homeBefore, awayBefore))}</AppText>
+          <AppText variant="label">{t.sheet.after(describe(homeAfter, awayAfter))}</AppText>
+          {Math.sign(homeBefore! - awayBefore!) !== Math.sign(homeAfter! - awayAfter!) ? (
+            <Notice kind="warning" message={t.sheet.winnerChanges} />
+          ) : null}
+          <Field label={t.sheet.reason} value={reason} onChangeText={setReason} maxLength={200} />
+          <Notice kind="warning" message={problem} />
+          <Notice kind="error" message={error} />
+          {saved ? <Notice kind="success" message={t.common.saved} /> : null}
+          {draft.length > 0 ? (
+            <>
+              <Button label={t.sheet.saveCorrection} busy={busy} onPress={save} />
+              <Button kind="secondary" label={t.sheet.discard} onPress={() => setDraft([])} />
+            </>
+          ) : null}
+          <AppText variant="heading">{t.sheet.toForfeit}</AppText>
+          {(
+            [
+              [t.matches.absent(sheet.home.name), true, false],
+              [t.matches.absent(sheet.away.name), false, true],
+              [t.matches.bothAbsent, true, true],
+            ] as const
+          ).map(([label, home, away]) => (
+            <ConfirmButton
+              key={label}
+              label={label}
+              warning={t.sheet.toForfeitWarning}
+              busy={busy}
+              onConfirm={() =>
+                withReason(async () => {
+                  await changeToForfeit(
+                    sheet.match_id,
+                    sheet.revision,
+                    home,
+                    away,
+                    reason.trim(),
+                  );
+                  router.back();
+                })
+              }
+            />
+          ))}
+        </Section>
+      }
+    />
+  );
+}
+
+function BoxScore({ sheet }: { sheet: Sheet }) {
+  return (
+    <Screen>
+      <AppText variant="title">
+        {`${sheet.home.name} ${teamScore(sheet.events, sheet.home.id)} – ${teamScore(sheet.events, sheet.away.id)} ${sheet.away.name}`}
+      </AppText>
+      <Notice kind="warning" message={t.sheet.readOnly} />
+      {[sheet.home, sheet.away].map((team) => (
+        <Section key={team.id} title={team.name}>
+          {sheet.players
+            .filter(
+              (p) =>
+                p.team_id === team.id &&
+                (sheet.attendance.length === 0 || sheet.attendance.includes(p.player_id)),
+            )
+            .sort((a, b) => byJersey(a.jersey, b.jersey))
+            .map((p) => {
+              const line = playerLine(sheet.events, p.player_id);
+              return (
+                <ListRow
+                  key={p.player_id}
+                  title={`#${p.jersey} ${p.name}`}
+                  subtitle={t.sheet.line(line.points, line.fouls)}
+                />
+              );
+            })}
+        </Section>
+      ))}
+    </Screen>
+  );
+}

@@ -37,4 +37,4 @@ export const type = {
 
 export const space = { xs: 4, sm: 8, md: 12, lg: 16, xl: 24, xxl: 32 } as const;
 export const radius = { control: 8, card: 12 } as const;
-export const size = { touch: 48, control: 52, row: 56, icon: 20, contentMax: 640 } as const;
+export const size = { touch: 48, control: 52, row: 56, capture: 64, player: 104, icon: 20, contentMax: 640 } as const;

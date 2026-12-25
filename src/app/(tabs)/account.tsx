@@ -19,6 +19,7 @@ import {
 } from '@/features/api';
 import { t } from '@/i18n/es';
 import { useAction, useLoad } from '@/lib/hooks';
+import { useOffline } from '@/lib/offline';
 import { useSession } from '@/lib/session';
 import { supabase } from '@/lib/supabase';
 
@@ -40,6 +41,7 @@ export default function Account() {
     );
   }, userId);
   const { run, busy, error } = useAction();
+  const unsent = useOffline().hasUnsent();
 
   return (
     <Screen>
@@ -69,15 +71,24 @@ export default function Account() {
           </Section>
         )}
       </Loaded>
-      <Button
-        kind="secondary"
-        label={t.account.signOut}
-        onPress={() => void supabase.auth.signOut()}
-      />
+      {unsent ? (
+        <ConfirmButton
+          label={t.account.signOut}
+          warning={t.offline.signOutWarning}
+          onConfirm={() => void supabase.auth.signOut()}
+        />
+      ) : (
+        <Button
+          kind="secondary"
+          label={t.account.signOut}
+          onPress={() => void supabase.auth.signOut()}
+        />
+      )}
       <Notice kind="error" message={error} />
       {deleting ? (
         <Section title={t.account.delete}>
           <AppText>{t.account.deleteIntro}</AppText>
+          <Notice kind="warning" message={unsent ? t.offline.deleteWarning : undefined} />
           <Loaded {...preview}>
             {(leagues) => (
               <>
