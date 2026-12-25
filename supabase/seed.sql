@@ -114,9 +114,10 @@ begin
     select org, match_done, team_id, player_id from public.roster_entries
     where team_id in (team[1], team[2]);
 
-  insert into public.standings (organization_id, division_id, group_id, team_id, position,
-      played, wins, losses, table_points)
-  values (org, div, grp, team[1], 1, 1, 1, 0, 2), (org, div, grp, team[2], 2, 1, 0, 1, 1);
+  -- Standings are computed by the database. This decision is already outdated; it
+  -- only gives the isolation tests a row in each league.
+  insert into public.standing_decisions (organization_id, division_id, team_ids, snapshot)
+    values (org, div, array[team[3], team[4]], '[]');
   insert into public.playoff_series (organization_id, division_id, round, position,
       home_seed, away_seed) values (org, div, 1, 1, 1, 2);
   insert into public.invitations (organization_id, email, code_hash, expires_at)

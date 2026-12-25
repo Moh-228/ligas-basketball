@@ -59,6 +59,12 @@ export default function DivisionScreen() {
               {league.writable ? null : <Notice kind="warning" message={t.common.readOnly} />}
               <Section>
                 <ListRow title={t.schedule.title} onPress={() => router.push(`/schedule/${id}`)} />
+                {division.format !== 'single_elimination' ? (
+                  <ListRow
+                    title={t.standings.title}
+                    onPress={() => router.push(`/standings/${id}`)}
+                  />
+                ) : null}
                 {canEdit && division.format === 'groups_playoffs' ? (
                   <ListRow title={t.groups.title} onPress={() => router.push(`/groups/${id}`)} />
                 ) : null}

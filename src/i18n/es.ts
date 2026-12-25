@@ -345,7 +345,62 @@ export const t = {
     remove: 'Borrar',
     removeLabel: (name: string) => `Borrar ${name}`,
   },
+  standings: {
+    title: 'Posiciones',
+    group: (name: string) => `Grupo ${name}`,
+    position: 'Pos',
+    team: 'Equipo',
+    played: 'JJ',
+    wins: 'G',
+    losses: 'P',
+    diff: 'DIF',
+    points: 'PTS',
+    detail: (pf: number, pa: number, forfeits: number) =>
+      `A favor ${pf} · En contra ${pa} · No presentados ${forfeits}`,
+    spoken: (row: {
+      position: number;
+      name: string;
+      played: number;
+      wins: number;
+      losses: number;
+      diff: string;
+      points?: number;
+    }) =>
+      `Posición ${row.position}, ${row.name}. Jugados ${row.played}, ganados ${row.wins}, ` +
+      `perdidos ${row.losses}, diferencia ${row.diff}` +
+      (row.points === undefined ? '.' : `, puntos ${row.points}.`),
+    by: {
+      head_to_head: 'Desempate: enfrentamiento directo',
+      point_diff: 'Desempate: diferencia de puntos',
+      points_for: 'Desempate: puntos a favor',
+      manual: 'Desempate: decisión del organizador',
+    },
+    unresolved: 'Empate sin resolver',
+    criteria: {
+      head_to_head: 'Enfrentamiento directo',
+      point_diff: 'Diferencia de puntos',
+      points_for: 'Puntos a favor',
+    },
+    criteriaTitle: 'Orden de desempate',
+    criteriaHelp: 'Si el enfrentamiento directo aún no es parejo, se usa el siguiente.',
+    up: (name: string) => `Subir ${name}`,
+    down: (name: string) => `Bajar ${name}`,
+    decide: (position: number) => `Decidir empate del lugar ${position}`,
+    decideHelp: 'Ordena a los equipos. Vale mientras sigan empatados con los mismos números.',
+    saveOrder: 'Guardar orden',
+    undo: (position: number) => `Deshacer decisión desde el lugar ${position}`,
+    empty: 'Aún no hay equipos en la tabla.',
+    noGroups: 'Primero reparte los equipos en grupos.',
+    ungrouped: (n: number) =>
+      n === 1 ? '1 equipo no tiene grupo y no aparece.' : `${n} equipos no tienen grupo y no aparecen.`,
+    excluded: (n: number) =>
+      n === 1
+        ? '1 partido entre grupos distintos no cuenta en la tabla.'
+        : `${n} partidos entre grupos distintos no cuentan en la tabla.`,
+    elimination: 'La eliminación directa no tiene tabla de posiciones.',
+  },
   errors: {
+    tieChanged: 'El empate cambió. Revisa la tabla y vuelve a intentarlo.',
     tied: 'No puede terminar empatado.',
     otherPhone: 'Otro teléfono está capturando este partido.',
     notSent: 'Faltan capturas por enviar. Revisa tu conexión.',

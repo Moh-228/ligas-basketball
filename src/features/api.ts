@@ -22,6 +22,8 @@ import type {
   RosterEntry,
   Sheet,
   SheetClaim,
+  Standings,
+  Tiebreaker,
   Subscription,
   Team,
   Venue,
@@ -437,6 +439,25 @@ export const getHeld = async (match: string) =>
 
 export async function resolveHeld(match: string, from: string, useIt: boolean, device: string) {
   unwrap(await supabase.rpc('resolve_held', { match, held_device: from, use_it: useIt, device }));
+}
+
+// Standings -----------------------------------------------------------------------
+
+export const getStandings = async (division: string) =>
+  unwrap<Standings>(await supabase.rpc('get_standings', { division }));
+
+export async function setTiebreakers(division: string, tiebreakers: Tiebreaker[]) {
+  unwrap(
+    await supabase.from('divisions').update({ tiebreakers }).eq('id', division).select('id').single(),
+  );
+}
+
+export async function setTieOrder(division: string, teams: string[]) {
+  unwrap(await supabase.rpc('set_tie_order', { division, teams }));
+}
+
+export async function clearTieOrder(division: string, team: string) {
+  unwrap(await supabase.rpc('clear_tie_order', { division, team }));
 }
 
 // Account -------------------------------------------------------------------------

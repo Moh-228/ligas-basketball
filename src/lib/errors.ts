@@ -19,6 +19,7 @@ const rules: [RegExp, string][] = [
   [/roster_entries_team_id_jersey_number/i, t.errors.numberTaken],
   [/roster_entries_division_id_player_id/i, t.errors.alreadyInDivision],
   [/cannot end tied/i, t.errors.tied],
+  [/tie changed/i, t.errors.tieChanged],
   [/another phone is capturing/i, t.errors.otherPhone],
   [/captures were not sent/i, t.errors.notSent],
   [/someone else changed/i, t.errors.changed],

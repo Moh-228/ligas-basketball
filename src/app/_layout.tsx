@@ -63,6 +63,7 @@ function Navigator() {
         <Stack.Screen name="schedule/[id]" options={{ title: t.schedule.title }} />
         <Stack.Screen name="generate/[id]" options={{ title: t.schedule.generate }} />
         <Stack.Screen name="groups/[id]" options={{ title: t.groups.title }} />
+        <Stack.Screen name="standings/[id]" options={{ title: t.standings.title }} />
         <Stack.Screen name="match/[id]" options={{ title: t.matches.one }} />
         <Stack.Screen name="sheet/[id]" options={{ title: t.sheet.title }} />
       </Stack.Protected>

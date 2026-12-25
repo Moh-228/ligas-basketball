@@ -177,3 +177,33 @@ export interface HeldVersion {
   home_score: number;
   away_score: number;
 }
+
+export type Tiebreaker = 'head_to_head' | 'point_diff' | 'points_for';
+
+export interface StandingRow {
+  team_id: string;
+  name: string;
+  group_name: string | null;
+  position: number;
+  played: number;
+  wins: number;
+  losses: number;
+  forfeits: number;
+  points_for: number;
+  points_against: number;
+  table_points: number;
+  /** What placed it against the teams level on points. */
+  tiebreaker: Tiebreaker | 'manual' | null;
+  /** Still level after every criterion. */
+  tied: boolean;
+}
+
+export interface Standings {
+  modality: Modality;
+  format: DivisionFormat;
+  tiebreakers: Tiebreaker[];
+  can_edit: boolean;
+  excluded_matches: number;
+  ungrouped_teams: number;
+  rows: StandingRow[];
+}
