@@ -1,5 +1,6 @@
 import { router } from 'expo-router';
 import { ListRow } from '@/components/ui';
+import { roundsLeft } from '@/features/playoffs';
 import type { Match } from '@/features/types';
 import { t } from '@/i18n/es';
 import { formatDay } from '@/lib/validation';
@@ -17,6 +18,17 @@ export const matchWhen = (match: Match) =>
   ]
     .filter(Boolean)
     .join(' · ');
+
+/** "Semifinal · Juego 2", or nothing outside the playoffs. */
+export function playoffStage(match: Match) {
+  if (!match.series_round || !match.series_rounds) return null;
+  const stage = match.third_place
+    ? t.playoffs.thirdPlace
+    : t.playoffs.stage[roundsLeft(match.series_round, match.series_rounds)];
+  return [stage, match.series_game && match.series_game > 1 ? t.playoffs.game(match.series_game) : null]
+    .filter(Boolean)
+    .join(' · ');
+}
 
 export const divisionName = (match: Match) =>
   `${match.competition_name} · ${match.category_name} · ${t.competition.branches[match.branch]}`;
@@ -36,6 +48,7 @@ export function MatchRow({
 }) {
   const details = [
     showDivision ? divisionName(match) : null,
+    playoffStage(match),
     matchWhen(match),
     match.status === 'scheduled' ? null : t.matches.status[match.status],
     note,

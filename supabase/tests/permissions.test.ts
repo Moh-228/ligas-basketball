@@ -189,11 +189,13 @@ describe('data rules', () => {
   test('qualifiers that are not a power of two need byes', async () => {
     const set = (n: number, byes: boolean) =>
       `update public.divisions set playoff_qualifiers = ${n}, playoff_allow_byes = ${byes}`;
-    await as(db, ids.organizerA, async (run) => {
-      await run(set(8, false));
-      await run(set(12, true));
-      await run(set(7, true));
-      await rejected(run, set(6, false), /playoff_size_needs_byes/);
+    // Only the backend writes these columns, so this checks the constraint itself.
+    await db.transaction(async (tx) => {
+      await tx.query(set(8, false));
+      await tx.query(set(12, true));
+      await tx.query(set(7, true));
+      await assert.rejects(tx.query(set(6, false)), /playoff_size_needs_byes/);
+      await tx.rollback();
     });
   });
 

@@ -1,8 +1,9 @@
 import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
+import { useConfirmable } from '@/components/Confirmable';
 import { DateField } from '@/components/DateField';
 import { HeldReview } from '@/components/HeldReview';
-import { divisionName, matchTitle, matchWhen } from '@/components/matches';
+import { divisionName, matchTitle, matchWhen, playoffStage } from '@/components/matches';
 import {
   AppText,
   Button,
@@ -98,6 +99,7 @@ function Detail({ division, league, match, held, form, reload }: Data & { reload
           <AppText muted>{divisionName(match)}</AppText>
           <AppText muted>
             {[
+              playoffStage(match),
               match.round ? `${t.matches.round} ${match.round}` : null,
               match.group_name ? `${t.matches.group} ${match.group_name}` : null,
               matchWhen(match),
@@ -124,7 +126,9 @@ function Detail({ division, league, match, held, form, reload }: Data & { reload
       {match && form && match.status === 'forfeit' ? (
         <CancelNoShow match={match} reload={reload} />
       ) : null}
-      {match && form && match.status === 'scheduled' ? <Delete match={match} /> : null}
+      {match && form && match.status === 'scheduled' && !match.series_id ? (
+        <Delete match={match} />
+      ) : null}
     </>
   );
 }
@@ -196,15 +200,31 @@ function EditForm({
 
   return (
     <Section>
-      <ChoiceGroup label={t.matches.home} value={home} onChange={edit(setHome)} options={teamOptions} />
-      <ChoiceGroup label={t.matches.away} value={away} onChange={edit(setAway)} options={teamOptions} />
-      <Field
-        label={t.matches.round}
-        value={round}
-        onChangeText={edit(setRound)}
-        keyboardType="number-pad"
-        maxLength={3}
-      />
+      {match?.series_id ? (
+        <AppText muted>{t.playoffs.fixedTeams}</AppText>
+      ) : (
+        <>
+          <ChoiceGroup
+            label={t.matches.home}
+            value={home}
+            onChange={edit(setHome)}
+            options={teamOptions}
+          />
+          <ChoiceGroup
+            label={t.matches.away}
+            value={away}
+            onChange={edit(setAway)}
+            options={teamOptions}
+          />
+          <Field
+            label={t.matches.round}
+            value={round}
+            onChangeText={edit(setRound)}
+            keyboardType="number-pad"
+            maxLength={3}
+          />
+        </>
+      )}
       <DateField
         label={t.matches.date}
         mode="date"
@@ -293,7 +313,7 @@ function NoShow({ match, reload }: { match: Match; reload: () => Promise<void> }
 }
 
 function CancelNoShow({ match, reload }: { match: Match; reload: () => Promise<void> }) {
-  const { run, busy, error } = useAction();
+  const { attempt, busy, error, warning } = useConfirmable();
   return (
     <Section>
       <ConfirmButton
@@ -301,12 +321,13 @@ function CancelNoShow({ match, reload }: { match: Match; reload: () => Promise<v
         warning={t.matches.cancelNoShowWarning}
         busy={busy}
         onConfirm={() =>
-          void run(async () => {
-            await cancelForfeit(match.match_id);
+          void attempt(async (confirmed) => {
+            await cancelForfeit(match.match_id, confirmed);
             await reload();
           })
         }
       />
+      {warning}
       <Notice kind="error" message={error} />
     </Section>
   );

@@ -3,6 +3,7 @@ import { router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { View } from 'react-native';
 import { Board } from '@/components/Board';
+import { useConfirmable } from '@/components/Confirmable';
 import {
   AppText,
   Button,
@@ -338,7 +339,9 @@ function Correction({ sheet, reload }: { sheet: Sheet; reload: () => Promise<voi
   const [problem, setProblem] = useState<string>();
   const [saved, setSaved] = useState(false);
   const [editingPlayers, setEditingPlayers] = useState(false);
-  const { run, busy, error } = useAction();
+  const { attempt, busy, error, warning, clear } = useConfirmable();
+  // Its own, so the warning shows next to the buttons that are further down.
+  const forfeit = useConfirmable();
 
   const known = new Set(sheet.events.map((event) => event.id));
   const events = [...sheet.events, ...draft.flat().filter((event) => !known.has(event.id))];
@@ -351,12 +354,17 @@ function Correction({ sheet, reload }: { sheet: Sheet; reload: () => Promise<voi
   const describe = (home?: number, away?: number) =>
     `${sheet.home.name} ${home} – ${away} ${sheet.away.name}`;
 
-  const withReason = (action: () => Promise<void>) => {
+  const withReason = (
+    action: (confirmed: boolean) => Promise<void>,
+    start: typeof attempt = attempt,
+  ) => {
     if (!reason.trim()) return setProblem(t.sheet.needReason);
     setProblem(undefined);
     setSaved(false);
-    void run(async () => {
-      await action();
+    clear();
+    forfeit.clear();
+    void start(async (confirmed) => {
+      await action(confirmed);
       await reload();
     });
   };
@@ -370,8 +378,8 @@ function Correction({ sheet, reload }: { sheet: Sheet; reload: () => Promise<voi
     });
 
   const save = () =>
-    withReason(async () => {
-      await correctMatch(sheet.match_id, sheet.revision, draft.flat(), reason.trim());
+    withReason(async (confirmed) => {
+      await correctMatch(sheet.match_id, sheet.revision, draft.flat(), reason.trim(), confirmed);
       setDraft([]);
       setReason('');
       setSaved(true);
@@ -417,10 +425,18 @@ function Correction({ sheet, reload }: { sheet: Sheet; reload: () => Promise<voi
       events={events}
       present={[]}
       onAdd={(added) => {
+        clear();
         setDraft((old) => [...old, added]);
         setSaved(false);
       }}
-      onUndo={draft.length > 0 ? () => setDraft((old) => old.slice(0, -1)) : undefined}
+      onUndo={
+        draft.length > 0
+          ? () => {
+              clear();
+              setDraft((old) => old.slice(0, -1));
+            }
+          : undefined
+      }
       status={<Notice kind="warning" message={t.sheet.correcting} />}
       below={
         <Section>
@@ -433,10 +449,18 @@ function Correction({ sheet, reload }: { sheet: Sheet; reload: () => Promise<voi
           <Notice kind="warning" message={problem} />
           <Notice kind="error" message={error} />
           {saved ? <Notice kind="success" message={t.common.saved} /> : null}
+          {warning}
           {draft.length > 0 ? (
             <>
               <Button label={t.sheet.saveCorrection} busy={busy} onPress={save} />
-              <Button kind="secondary" label={t.sheet.discard} onPress={() => setDraft([])} />
+              <Button
+                kind="secondary"
+                label={t.sheet.discard}
+                onPress={() => {
+                  clear();
+                  setDraft([]);
+                }}
+              />
             </>
           ) : null}
           <Button
@@ -459,21 +483,25 @@ function Correction({ sheet, reload }: { sheet: Sheet; reload: () => Promise<voi
               key={label}
               label={label}
               warning={t.sheet.toForfeitWarning}
-              busy={busy}
+              busy={busy || forfeit.busy}
               onConfirm={() =>
-                withReason(async () => {
+                withReason(async (confirmed) => {
                   await changeToForfeit(
                     sheet.match_id,
                     sheet.revision,
                     home,
                     away,
                     reason.trim(),
+                    confirmed,
                   );
                   router.back();
-                })
+                }, forfeit.attempt)
               }
             />
           ))}
+          <Notice kind="warning" message={problem} />
+          {forfeit.warning}
+          <Notice kind="error" message={forfeit.error} />
         </Section>
       }
     />

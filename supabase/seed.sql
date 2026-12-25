@@ -120,6 +120,8 @@ begin
     values (org, div, array[team[3], team[4]], '[]');
   insert into public.playoff_series (organization_id, division_id, round, position,
       home_seed, away_seed) values (org, div, 1, 1, 1, 2);
+  insert into public.playoff_brackets (division_id, organization_id, method, seeds, size)
+    values (div, org, 'manual', array[team[1], team[2]], 2);
   insert into public.invitations (organization_id, email, code_hash, expires_at)
     values (org, 'invited.' || p || '@example.test', 'seed-hash-' || p, now() + interval '7 days');
 

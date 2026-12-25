@@ -129,6 +129,12 @@ export interface Match {
   away_score: number | null;
   forfeit_home: boolean;
   forfeit_away: boolean;
+  /** Null outside the playoffs. */
+  series_id: string | null;
+  series_round: number | null;
+  series_rounds: number | null;
+  third_place: boolean | null;
+  series_game: number | null;
 }
 
 export interface SheetPlayer {
@@ -249,4 +255,91 @@ export interface DivisionStats {
   modality: Modality;
   players: PlayerStats[];
   leaders: Leader[];
+}
+
+export interface PlayoffOptions {
+  /** Teams that qualify, from a single table. */
+  qualifiers?: number;
+  per_group?: number;
+  allow_byes?: boolean;
+  series_length?: 1 | 3;
+  third_place?: boolean;
+  /** Direct elimination only. */
+  method?: 'draw' | 'manual';
+  /** Seeding by hand, or how to order teams level across groups. */
+  order?: string[];
+}
+
+export type PlayoffProblem =
+  | 'few_teams'
+  | 'ungrouped'
+  | 'invalid_size'
+  | 'needs_byes'
+  | 'third_place'
+  | 'pending'
+  | 'tie'
+  | 'cross_tie'
+  | 'bad_order';
+
+export interface PlayoffPlan {
+  qualifiers: number;
+  per_group: number | null;
+  size: number;
+  byes: number;
+  problems: { code: PlayoffProblem; count?: number; teams?: string[]; ids?: string[] }[];
+  warnings: { code: 'missing' | 'held' | 'same_group'; count?: number }[];
+  seeds: { seed: number; team_id: string; name: string; group_name: string | null }[];
+  /** First round, in bracket order. A null rival is a bye. */
+  pairs: { position: number; home_seed: number; away_seed: number | null }[];
+}
+
+export interface PlayoffGame {
+  match_id: string;
+  game: number;
+  status: MatchStatus;
+  home_name: string;
+  away_name: string;
+  home_score: number | null;
+  away_score: number | null;
+  local_date: string | null;
+  local_time: string | null;
+}
+
+export interface PlayoffSeries {
+  id: string;
+  round: number;
+  position: number;
+  is_third_place: boolean;
+  home_team_id: string | null;
+  home_seed: number | null;
+  home_name: string | null;
+  away_team_id: string | null;
+  away_seed: number | null;
+  away_name: string | null;
+  winner_team_id: string | null;
+  /** The organizer chose the winner. */
+  decided: boolean;
+  /** A correction changed who should be here, but it had already started. */
+  needs_review: boolean;
+  can_decide: boolean;
+  matches: PlayoffGame[];
+}
+
+export interface Playoffs {
+  format: DivisionFormat;
+  can_edit: boolean;
+  teams: { id: string; name: string }[];
+  group_count: number;
+  min_group: number;
+  loose_matches: number;
+  bracket: null | {
+    method: 'standings' | 'draw' | 'manual';
+    size: number;
+    started: boolean;
+    /** The table no longer gives this seeding. */
+    stale: boolean;
+    series_length: 1 | 3;
+    seeds: { seed: number; team_id: string; name: string }[];
+    series: PlayoffSeries[];
+  };
 }

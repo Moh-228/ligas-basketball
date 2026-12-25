@@ -78,7 +78,8 @@ export default function Generate() {
 }
 
 function Form({ division, league, teams, groups, venues, matches }: Data) {
-  const own = matches.filter((m) => m.division_id === division.id);
+  // Playoff matches belong to the bracket, not to this schedule.
+  const own = matches.filter((m) => m.division_id === division.id && !m.series_id);
   const canReplace = own.every((m) => m.status === 'scheduled');
   const [mode, setMode] = useState<'add' | 'replace'>('add');
   const replace = own.length > 0 && mode === 'replace';
@@ -132,7 +133,7 @@ function Form({ division, league, teams, groups, venues, matches }: Data) {
         );
     if (rounds.length === 0) return setProblem(t.schedule.nothingMissing);
     const busySlots = matches
-      .filter((m) => !(replace && m.division_id === division.id))
+      .filter((m) => !(replace && m.division_id === division.id && !m.series_id))
       .flatMap((m) =>
         m.venue_id && m.local_date && m.local_time
           ? [{ venue: m.venue_id, date: m.local_date, time: m.local_time }]

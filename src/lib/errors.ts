@@ -24,6 +24,10 @@ const rules: [RegExp, string][] = [
   [/captures were not sent/i, t.errors.notSent],
   [/someone else changed/i, t.errors.changed],
   [/match is closed/i, t.errors.closed],
+  [/bracket already exists/i, t.errors.bracketExists],
+  [/playoffs already started/i, t.errors.playoffsStarted],
+  [/cannot be decided/i, t.errors.cannotDecide],
+  [/playoffs blocked/i, t.errors.playoffsBlocked],
   [/match already started/i, t.errors.matchStarted],
   [/schedule already saved/i, t.errors.scheduleSaved],
   [/delete the schedule/i, t.errors.groupsLocked],
@@ -33,6 +37,14 @@ const rules: [RegExp, string][] = [
   [/token has expired|otp|invalid token/i, t.errors.auth],
   [/rate limit|too many/i, t.errors.rateLimit],
 ];
+
+export type PlayoffChange = 'table' | 'winner' | 'teams' | 'review';
+
+/** What the database says a change would do to the playoffs, if that is why it stopped. */
+export function playoffChanges(error: unknown): PlayoffChange[] | null {
+  const found = /playoffs would change: ([a-z,]+)/.exec(messageOf(error));
+  return found ? (found[1]!.split(',') as PlayoffChange[]) : null;
+}
 
 /** Turns any thrown value into a message the user can act on. */
 export function errorMessage(error: unknown): string {

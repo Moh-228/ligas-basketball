@@ -65,6 +65,7 @@ export default function DivisionScreen() {
                     onPress={() => router.push(`/standings/${id}`)}
                   />
                 ) : null}
+                <ListRow title={t.playoffs.title} onPress={() => router.push(`/playoffs/${id}`)} />
                 <ListRow title={t.stats.leaders} onPress={() => router.push(`/leaders/${id}`)} />
                 {canEdit && division.format === 'groups_playoffs' ? (
                   <ListRow title={t.groups.title} onPress={() => router.push(`/groups/${id}`)} />

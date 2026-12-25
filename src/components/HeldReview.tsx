@@ -1,10 +1,10 @@
 // The organizer decides about captures that did not count.
+import { useConfirmable } from '@/components/Confirmable';
 import { AppText, ConfirmButton, Notice, Section } from '@/components/ui';
 import { resolveHeld } from '@/features/api';
 import type { HeldVersion, Match } from '@/features/types';
 import { t } from '@/i18n/es';
 import { deviceId } from '@/lib/device';
-import { useAction } from '@/lib/hooks';
 
 export function HeldReview({
   match,
@@ -17,12 +17,12 @@ export function HeldReview({
   writable: boolean;
   reload: () => Promise<void>;
 }) {
-  const { run, busy, error } = useAction();
+  const { attempt, busy, error, warning } = useConfirmable();
   const score = (home: number, away: number) =>
     `${match.home_name} ${home} – ${away} ${match.away_name}`;
   const decide = (from: string, useIt: boolean) => () =>
-    void run(async () => {
-      await resolveHeld(match.match_id, from, useIt, deviceId());
+    void attempt(async (confirmed) => {
+      await resolveHeld(match.match_id, from, useIt, deviceId(), confirmed);
       await reload();
     });
 
@@ -54,6 +54,7 @@ export function HeldReview({
           ) : null}
         </Section>
       ))}
+      {warning}
       <Notice kind="error" message={error} />
     </Section>
   );

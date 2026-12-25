@@ -20,6 +20,9 @@ import type {
   Modality,
   PendingInvitation,
   Player,
+  PlayoffOptions,
+  PlayoffPlan,
+  Playoffs,
   RosterEntry,
   Sheet,
   SheetClaim,
@@ -377,8 +380,9 @@ export async function forfeitMatch(match: string, homeAbsent: boolean, awayAbsen
   );
 }
 
-export async function cancelForfeit(match: string) {
-  unwrap(await supabase.rpc('cancel_forfeit', { match }));
+// "confirmed": the person accepted what the change does to the playoffs.
+export async function cancelForfeit(match: string, confirmed: boolean) {
+  unwrap(await supabase.rpc('cancel_forfeit', { match, confirmed }));
 }
 
 // Scoresheet ----------------------------------------------------------------------
@@ -405,9 +409,16 @@ export async function correctMatch(
   revision: number,
   items: SheetEvent[],
   reason: string,
+  confirmed: boolean,
 ) {
   unwrap(
-    await supabase.rpc('correct_match', { match, expected_revision: revision, items, reason }),
+    await supabase.rpc('correct_match', {
+      match,
+      expected_revision: revision,
+      items,
+      reason,
+      confirmed,
+    }),
   );
 }
 
@@ -417,6 +428,7 @@ export async function changeToForfeit(
   homeAbsent: boolean,
   awayAbsent: boolean,
   reason: string,
+  confirmed: boolean,
 ) {
   unwrap(
     await supabase.rpc('change_to_forfeit', {
@@ -425,6 +437,7 @@ export async function changeToForfeit(
       home_absent: homeAbsent,
       away_absent: awayAbsent,
       reason,
+      confirmed,
     }),
   );
 }
@@ -438,8 +451,22 @@ export const heldMatches = async () =>
 export const getHeld = async (match: string) =>
   unwrap<HeldVersion[]>(await supabase.rpc('get_held', { match }));
 
-export async function resolveHeld(match: string, from: string, useIt: boolean, device: string) {
-  unwrap(await supabase.rpc('resolve_held', { match, held_device: from, use_it: useIt, device }));
+export async function resolveHeld(
+  match: string,
+  from: string,
+  useIt: boolean,
+  device: string,
+  confirmed: boolean,
+) {
+  unwrap(
+    await supabase.rpc('resolve_held', {
+      match,
+      held_device: from,
+      use_it: useIt,
+      device,
+      confirmed,
+    }),
+  );
 }
 
 // Standings -----------------------------------------------------------------------
@@ -478,6 +505,45 @@ export async function correctAttendance(
       reason,
     }),
   );
+}
+
+// Playoffs -------------------------------------------------------------------------
+
+export const getPlayoffs = async (division: string) =>
+  unwrap<Playoffs>(await supabase.rpc('get_playoffs', { division }));
+
+export const previewPlayoffs = async (division: string, options: PlayoffOptions) =>
+  unwrap<PlayoffPlan>(await supabase.rpc('preview_playoffs', { division, options }));
+
+export async function generatePlayoffs(
+  division: string,
+  options: PlayoffOptions,
+  confirmMissing: boolean,
+) {
+  unwrap(
+    await supabase.rpc('generate_playoffs', {
+      division,
+      options,
+      confirm_missing: confirmMissing,
+    }),
+  );
+}
+
+export async function regeneratePlayoffs(division: string) {
+  unwrap(await supabase.rpc('regenerate_playoffs', { division }));
+}
+
+export async function decideSeries(
+  series: string,
+  team: string,
+  reason: string,
+  confirmed: boolean,
+) {
+  unwrap(await supabase.rpc('decide_series', { series, team, reason, confirmed }));
+}
+
+export async function deletePlayoffs(division: string) {
+  unwrap(await supabase.rpc('delete_playoffs', { division }));
 }
 
 // Account -------------------------------------------------------------------------
