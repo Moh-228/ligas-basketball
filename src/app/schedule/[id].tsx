@@ -1,8 +1,18 @@
 import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { DateField } from '@/components/DateField';
+import { Panel } from '@/components/Panel';
 import { byRound, byStage, MatchRow, stageTitle } from '@/components/matches';
-import { AppText, Button, Empty, Loaded, Notice, Screen, Section } from '@/components/ui';
+import {
+  AppText,
+  Button,
+  Chips,
+  Empty,
+  Loaded,
+  Notice,
+  Screen,
+  Section,
+} from '@/components/ui';
 import { getDivision, getLeague, listMatches, moveRound } from '@/features/api';
 import { t } from '@/i18n/es';
 import { useAction, useLoad } from '@/lib/hooks';
@@ -17,17 +27,35 @@ export default function Schedule() {
     ]);
     return { division, league, matches };
   }, id);
+  const [chosen, setChosen] = useState('all');
+  const data = query.data;
 
   return (
-    <Screen>
+    <Screen
+      title={
+        data
+          ? `${data.division.categories.name} · ${t.competition.branches[data.division.branch]}`
+          : undefined
+      }
+      barTitle={t.schedule.title}
+      onRefresh={query.reload}
+    >
       <Loaded {...query}>
         {({ division, league, matches }) => {
           const canEdit = league.role === 'organizer' && league.writable;
+          const rounds = byRound(matches);
+          const stages = byStage(matches);
+          const filters = [
+            ...rounds.map(([round]) => ({
+              value: String(round),
+              label: round ? `${t.matches.round} ${round}` : t.matches.noRound,
+            })),
+            ...(stages.length > 0 ? [{ value: 'playoffs', label: t.schedule.playoffsOnly }] : []),
+          ];
+          // A choice that no longer exists shows everything.
+          const filter = filters.some((item) => item.value === chosen) ? chosen : 'all';
           return (
             <>
-              <AppText variant="title">
-                {`${division.categories.name} · ${t.competition.branches[division.branch]}`}
-              </AppText>
               {league.writable ? null : <Notice kind="warning" message={t.common.readOnly} />}
               {canEdit ? (
                 <Section>
@@ -50,7 +78,17 @@ export default function Schedule() {
                 </Section>
               ) : null}
               {matches.length === 0 ? <Empty message={t.schedule.empty} /> : null}
-              {byRound(matches).map(([round, items]) => (
+              {filters.length > 1 ? (
+                <Chips
+                  label={t.schedule.filter}
+                  value={filter}
+                  onChange={setChosen}
+                  options={[{ value: 'all', label: t.schedule.allRounds }, ...filters]}
+                />
+              ) : null}
+              {rounds
+                .filter(([round]) => filter === 'all' || filter === String(round))
+                .map(([round, items]) => (
                 <Section
                   key={round ?? 'none'}
                   title={round ? `${t.matches.round} ${round}` : t.matches.noRound}
@@ -63,7 +101,7 @@ export default function Schedule() {
                   ) : null}
                 </Section>
               ))}
-              {byStage(matches).map((items) => (
+              {(filter === 'all' || filter === 'playoffs' ? stages : []).map((items) => (
                 <Section key={items[0]!.match_id} title={stageTitle(items[0]!)}>
                   {items.map((match) => (
                     <MatchRow key={match.match_id} match={match} />
@@ -92,9 +130,10 @@ function MoveRound({
   const { run, busy, error } = useAction();
   const label = `${t.schedule.move} ${round}`;
 
-  if (!open) return <Button kind="secondary" label={label} onPress={() => setOpen(true)} />;
   return (
-    <Section>
+    <>
+      <Button kind="secondary" label={label} onPress={() => setOpen(true)} />
+      <Panel visible={open} title={label} onClose={() => setOpen(false)}>
       <DateField label={t.schedule.moveTo} mode="date" value={date} onChange={setDate} />
       <AppText variant="caption" muted>
         {t.schedule.moveHelp}
@@ -114,6 +153,7 @@ function MoveRound({
         />
       ) : null}
       <Button kind="secondary" label={t.common.cancel} onPress={() => setOpen(false)} />
-    </Section>
+      </Panel>
+    </>
   );
 }

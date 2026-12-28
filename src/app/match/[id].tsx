@@ -1,14 +1,17 @@
 import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
+import { Panel } from '@/components/Panel';
 import { useConfirmable } from '@/components/Confirmable';
 import { DateField } from '@/components/DateField';
 import { HeldReview } from '@/components/HeldReview';
-import { divisionName, matchTitle, matchWhen, playoffStage } from '@/components/matches';
+import { divisionName, matchWhen, playoffStage, Sides } from '@/components/matches';
 import {
   AppText,
   Button,
+  Card,
   ChoiceGroup,
   ConfirmButton,
+  Disclosure,
   Field,
   Loaded,
   Notice,
@@ -93,9 +96,9 @@ function Detail({ division, league, match, held, form, reload }: Data & { reload
   return (
     <>
       {match ? (
-        <Section>
-          <AppText variant="title">{matchTitle(match)}</AppText>
-          <AppText>{t.matches.status[match.status]}</AppText>
+        <Card padded>
+          <Sides match={match} />
+          <AppText variant="label">{t.matches.status[match.status]}</AppText>
           <AppText muted>{divisionName(match)}</AppText>
           <AppText muted>
             {[
@@ -110,7 +113,7 @@ function Detail({ division, league, match, held, form, reload }: Data & { reload
           {match.scorer_name ? (
             <AppText muted>{`${t.matches.scorer}: ${match.scorer_name}`}</AppText>
           ) : null}
-        </Section>
+        </Card>
       ) : null}
       {league.writable ? null : <Notice kind="warning" message={t.common.readOnly} />}
       {match && mayScore && sheetLabel ? (
@@ -120,7 +123,13 @@ function Detail({ division, league, match, held, form, reload }: Data & { reload
         <HeldReview match={match} held={held} writable={league.writable} reload={reload} />
       ) : null}
       {form && open ? (
-        <EditForm division={division} match={match} {...form} />
+        match ? (
+          <Disclosure title={t.matches.edit}>
+            <EditForm division={division} match={match} {...form} />
+          </Disclosure>
+        ) : (
+          <EditForm division={division} match={match} {...form} />
+        )
       ) : null}
       {match && canForfeit ? <NoShow match={match} reload={reload} /> : null}
       {match && form && match.status === 'forfeit' ? (
@@ -283,6 +292,7 @@ function EditForm({
 
 function NoShow({ match, reload }: { match: Match; reload: () => Promise<void> }) {
   const { run, busy, error } = useAction();
+  const [asking, setAsking] = useState(false);
   const mark = (home: boolean, away: boolean) => () =>
     void run(async () => {
       await forfeitMatch(match.match_id, home, away);
@@ -290,7 +300,9 @@ function NoShow({ match, reload }: { match: Match; reload: () => Promise<void> }
     });
 
   return (
-    <Section title={t.matches.noShow}>
+    <>
+      <Button kind="secondary" label={t.matches.noShow} onPress={() => setAsking(true)} />
+      <Panel visible={asking} title={t.matches.noShow} onClose={() => setAsking(false)}>
       <AppText muted>{t.matches.noShowHelp}</AppText>
       {(
         [
@@ -308,7 +320,8 @@ function NoShow({ match, reload }: { match: Match; reload: () => Promise<void> }
         />
       ))}
       <Notice kind="error" message={error} />
-    </Section>
+      </Panel>
+    </>
   );
 }
 

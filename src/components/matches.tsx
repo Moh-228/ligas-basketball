@@ -67,6 +67,32 @@ export const stageTitle = (match: Placed) =>
 export const divisionName = (match: Match) =>
   `${match.competition_name} · ${match.category_name} · ${t.competition.branches[match.branch]}`;
 
+/** Both teams, one per line, with their points. */
+export function Sides({ match }: { match: Scored }) {
+  const { home_score: home, away_score: away } = match;
+  const sides = [
+    { name: match.home_name, score: home, won: (home ?? 0) > (away ?? 0) },
+    { name: match.away_name, score: away, won: (away ?? 0) > (home ?? 0) },
+  ];
+  return sides.map((side, index) => (
+    <View key={index} style={styles.side}>
+      {/* The winner is heavier, not only brighter. */}
+      <AppText
+        variant="label"
+        muted={!side.won && side.score !== null}
+        style={[styles.name, side.won && styles.won]}
+      >
+        {side.name}
+      </AppText>
+      {side.score === null ? null : (
+        <AppText variant="heading" muted={!side.won} style={styles.score}>
+          {side.score}
+        </AppText>
+      )}
+    </View>
+  ));
+}
+
 export function MatchRow({
   match,
   showDivision,
@@ -88,11 +114,6 @@ export function MatchRow({
     match.status === 'scheduled' ? null : t.matches.status[match.status],
     note,
   ];
-  const { home_score: home, away_score: away } = match;
-  const sides = [
-    { name: match.home_name, score: home, won: (home ?? 0) > (away ?? 0) },
-    { name: match.away_name, score: away, won: (away ?? 0) > (home ?? 0) },
-  ];
   return (
     <Pressable
       accessibilityRole="button"
@@ -103,19 +124,7 @@ export function MatchRow({
         { backgroundColor: pressed ? colors.raised : colors.surface, borderColor: colors.divider },
       ]}
     >
-      {sides.map((side, index) => (
-        <View key={index} style={styles.side}>
-          {/* The winner is heavier, not only brighter. */}
-          <AppText variant="label" muted={!side.won && side.score !== null} style={[styles.name, side.won && styles.won]}>
-            {side.name}
-          </AppText>
-          {side.score === null ? null : (
-            <AppText variant="heading" muted={!side.won} style={styles.score}>
-              {side.score}
-            </AppText>
-          )}
-        </View>
-      ))}
+      <Sides match={match} />
       <AppText variant="caption" muted>
         {details.filter(Boolean).join('\n')}
       </AppText>

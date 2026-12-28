@@ -1,6 +1,6 @@
 import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
-import { Button, ChoiceGroup, Loaded, Notice, Screen, Section } from '@/components/ui';
+import { Button, Card, ChoiceGroup, Loaded, Notice, Screen, Section } from '@/components/ui';
 import {
   getDivision,
   getLeague,
@@ -102,13 +102,14 @@ function Form({ division, league, teams, groupTeams, matches }: Data & { divisio
       </Section>
       <Section>
         {teams.map((team) => (
-          <ChoiceGroup
-            key={team.id}
-            label={t.groups.team(team.name)}
-            value={assignment[team.id]}
-            onChange={(name) => setAssignment({ ...assignment, [team.id]: name })}
-            options={names.map((name) => ({ value: name, label: t.groups.name(name) }))}
-          />
+          <Card padded key={team.id}>
+            <ChoiceGroup
+              label={t.groups.team(team.name)}
+              value={assignment[team.id]}
+              onChange={(name) => setAssignment({ ...assignment, [team.id]: name })}
+              options={names.map((name) => ({ value: name, label: t.groups.name(name) }))}
+            />
+          </Card>
         ))}
       </Section>
       <Notice kind="warning" message={problem} />

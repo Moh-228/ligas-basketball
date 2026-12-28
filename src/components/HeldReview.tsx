@@ -1,6 +1,6 @@
 // The organizer decides about captures that did not count.
 import { useConfirmable } from '@/components/Confirmable';
-import { AppText, ConfirmButton, Notice, Section } from '@/components/ui';
+import { AppText, Card, ConfirmButton, Notice, Section } from '@/components/ui';
 import { resolveHeld } from '@/features/api';
 import type { HeldVersion, Match } from '@/features/types';
 import { t } from '@/i18n/es';
@@ -31,7 +31,7 @@ export function HeldReview({
       <AppText muted>{t.held.help}</AppText>
       <AppText>{t.held.current(score(match.home_score ?? 0, match.away_score ?? 0))}</AppText>
       {held.map((version) => (
-        <Section key={version.device_id}>
+        <Card padded key={version.device_id}>
           <AppText variant="label">
             {t.held.from(version.holder || t.scorers.noName, version.captures)}
           </AppText>
@@ -52,7 +52,7 @@ export function HeldReview({
               onConfirm={decide(version.device_id, false)}
             />
           ) : null}
-        </Section>
+        </Card>
       ))}
       {warning}
       <Notice kind="error" message={error} />

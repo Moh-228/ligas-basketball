@@ -1,7 +1,16 @@
 // The scoresheet itself: scoreboard, players and capture buttons. Used both while
 // playing and to correct a finished match; the caller decides what a capture does.
 import * as Haptics from 'expo-haptics';
-import { ChevronLeft, ChevronRight, CircleAlert, History, Timer, Undo2, Users } from 'lucide-react-native';
+import {
+  ChevronLeft,
+  ChevronRight,
+  CircleAlert,
+  History,
+  Timer,
+  Undo2,
+  Users,
+  type LucideIcon,
+} from 'lucide-react-native';
 import { useRef, useState, type ReactNode } from 'react';
 import { Pressable, ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -24,7 +33,8 @@ import type { Sheet, SheetPlayer } from '@/features/types';
 import { t } from '@/i18n/es';
 import { newId, nextSequence } from '@/lib/device';
 import { byJersey } from '@/lib/validation';
-import { colors, fonts, radius, size, space, captureFontLimit } from '@/theme';
+import { fonts, radius, size, space, captureFontLimit } from '@/theme';
+import { useColors } from '@/theme/context';
 
 /** The player slot for baskets of someone who is not on the roster. */
 const unknown = 'unknown';
@@ -77,6 +87,7 @@ export function Board({
   /** Fixed under the capture buttons. */
   footer?: ReactNode;
 }) {
+  const colors = useColors();
   const { width, height, fontScale } = useWindowDimensions();
   const wide = width > height && width >= 600;
   // With large system text a fixed scoreboard would leave no room for the players.
@@ -183,7 +194,12 @@ export function Board({
               setOtherFouls(false);
               setHistory(false);
             }}
-            style={({ pressed }) => [styles.side, active && styles.selected, pressed && styles.pressed]}
+            style={({ pressed }) => [
+              styles.side,
+              { borderColor: colors.border, backgroundColor: colors.surface },
+              active && { backgroundColor: colors.primary, borderColor: colors.primary },
+              pressed && styles.pressed,
+            ]}
           >
             <AppText variant="label" numberOfLines={2} style={ink}>
               {side.name}
@@ -203,13 +219,13 @@ export function Board({
   const periods = (
     <View style={styles.row}>
       <IconButton label={`- ${t.sheet.period(period)}`} disabled={period <= 1} onPress={() => setPeriod(period - 1)}>
-        <ChevronLeft size={size.icon} color={colors.primary} />
+        <ChevronLeft size={size.icon} color={colors.text} />
       </IconButton>
       <AppText variant="label" style={styles.periodName}>
         {periodName(period, rules.periods)}
       </AppText>
       <IconButton label={`+ ${t.sheet.period(period)}`} onPress={() => setPeriod(period + 1)}>
-        <ChevronRight size={size.icon} color={colors.primary} />
+        <ChevronRight size={size.icon} color={colors.text} />
       </IconButton>
     </View>
   );
@@ -249,7 +265,13 @@ export function Board({
   );
 
   const pad = (
-    <View style={[styles.pad, wide && styles.padWide]}>
+    <View
+      style={[
+        styles.pad,
+        { backgroundColor: colors.surface, borderColor: colors.divider },
+        wide && styles.padWide,
+      ]}
+    >
       <AppText variant="label" accessibilityLiveRegion="polite" style={styles.center}>
         {message ?? (selectedName ? t.sheet.selected(selectedName) : t.sheet.pick)}
       </AppText>
@@ -309,60 +331,18 @@ export function Board({
         )}
       </View>
       <View style={styles.row}>
-        <Pressable
-          accessibilityRole="button"
-          accessibilityState={{ disabled: !onUndo }}
-          disabled={!onUndo}
-          onPress={undo}
-          style={({ pressed }) => [styles.undo, !onUndo && styles.disabled, pressed && styles.pressed]}
-        >
-          <Undo2 size={size.icon} color={colors.primary} />
-          <AppText
-            variant="caption"
-            maxFontSizeMultiplier={captureFontLimit}
-            style={[styles.primaryText, styles.center]}
-          >
-            {t.sheet.undo}
-          </AppText>
-        </Pressable>
-        <Pressable
-          accessibilityRole="button"
-          accessibilityState={{ disabled: timeout.used >= timeout.limit }}
+        <ToolButton icon={Undo2} label={t.sheet.undo} disabled={!onUndo} onPress={undo} />
+        <ToolButton
+          icon={Timer}
+          label={t.sheet.timeoutButton(timeout.used, timeout.limit)}
           disabled={timeout.used >= timeout.limit}
           onPress={callTimeout}
-          style={({ pressed }) => [
-            styles.undo,
-            timeout.used >= timeout.limit && styles.disabled,
-            pressed && styles.pressed,
-          ]}
-        >
-          <Timer size={size.icon} color={colors.primary} />
-          <AppText
-            variant="caption"
-            maxFontSizeMultiplier={captureFontLimit}
-            style={[styles.primaryText, styles.center]}
-          >
-            {t.sheet.timeoutButton(timeout.used, timeout.limit)}
-          </AppText>
-        </Pressable>
-        <Pressable
-          accessibilityRole="button"
+        />
+        <ToolButton
+          icon={history ? Users : History}
+          label={history ? t.sheet.hideHistory : t.sheet.history}
           onPress={() => setHistory(!history)}
-          style={({ pressed }) => [styles.undo, pressed && styles.pressed]}
-        >
-          {history ? (
-            <Users size={size.icon} color={colors.primary} />
-          ) : (
-            <History size={size.icon} color={colors.primary} />
-          )}
-          <AppText
-            variant="caption"
-            maxFontSizeMultiplier={captureFontLimit}
-            style={[styles.primaryText, styles.center]}
-          >
-            {history ? t.sheet.hideHistory : t.sheet.history}
-          </AppText>
-        </Pressable>
+        />
       </View>
       {footer}
     </View>
@@ -377,7 +357,10 @@ export function Board({
   );
 
   return (
-    <SafeAreaView edges={['bottom', 'left', 'right']} style={[styles.screen, wide && styles.screenWide]}>
+    <SafeAreaView
+      edges={['bottom', 'left', 'right']}
+      style={[styles.screen, wide && styles.screenWide, { backgroundColor: colors.background }]}
+    >
       <View style={styles.flex}>
         {/* Held sideways there is little height, so the scoreboard scrolls too. */}
         {wide || !roomy ? null : <View style={styles.fixed}>{header}</View>}
@@ -406,6 +389,7 @@ function IconButton({
   onPress: () => void;
   children: ReactNode;
 }) {
+  const colors = useColors();
   return (
     <Pressable
       accessibilityRole="button"
@@ -413,7 +397,11 @@ function IconButton({
       accessibilityState={{ disabled }}
       disabled={disabled}
       onPress={onPress}
-      style={({ pressed }) => [styles.icon, disabled && styles.disabled, pressed && styles.pressed]}
+      style={({ pressed }) => [
+        styles.icon,
+        { borderColor: colors.border, backgroundColor: pressed ? colors.raised : colors.surface },
+        disabled && styles.disabled,
+      ]}
     >
       {children}
     </Pressable>
@@ -433,6 +421,7 @@ function OtherTile({
   onPress: () => void;
 }) {
   const tile = useTileWidth();
+  const colors = useColors();
   return (
     <Pressable
       accessibilityRole="radio"
@@ -440,12 +429,12 @@ function OtherTile({
       onPress={onPress}
       style={({ pressed }) => [
         styles.tile,
-        { width: tile },
-        selected && styles.selected,
+        { width: tile, borderColor: colors.border, backgroundColor: colors.surface },
+        selected && { backgroundColor: colors.primary, borderColor: colors.primary },
         pressed && styles.pressed,
       ]}
     >
-      <AppText variant="label" style={[styles.center, selected && styles.onPrimary]}>
+      <AppText variant="label" style={[styles.center, selected && { color: colors.onPrimary }]}>
         {label}
       </AppText>
     </Pressable>
@@ -466,6 +455,7 @@ function CaptureButton({
   disabled: boolean;
   onPress: () => void;
 }) {
+  const colors = useColors();
   return (
     <Pressable
       accessibilityRole="button"
@@ -473,12 +463,61 @@ function CaptureButton({
       accessibilityState={{ disabled }}
       disabled={disabled}
       onPress={onPress}
-      style={({ pressed }) => [styles.capture, disabled && styles.disabled, pressed && styles.pressed]}
+      style={({ pressed }) => [
+        styles.capture,
+        disabled
+          ? { backgroundColor: colors.fillMuted, borderColor: colors.divider }
+          : {
+              backgroundColor: pressed ? colors.primaryPressed : colors.primary,
+              borderColor: pressed ? colors.text : colors.primary,
+            },
+      ]}
     >
       <AppText
         variant={small ? 'label' : 'heading'}
         maxFontSizeMultiplier={captureFontLimit}
-        style={[styles.onPrimary, styles.center]}
+        style={[styles.center, { color: disabled ? colors.textMuted : colors.onPrimary }]}
+      >
+        {label}
+      </AppText>
+    </Pressable>
+  );
+}
+
+/** Undo, time-out and history. */
+function ToolButton({
+  icon: Icon,
+  label,
+  disabled = false,
+  onPress,
+}: {
+  icon: LucideIcon;
+  label: string;
+  disabled?: boolean;
+  onPress: () => void;
+}) {
+  const colors = useColors();
+  // Still readable when off: undo must be found at a glance.
+  const ink = disabled ? colors.textMuted : colors.primary;
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityState={{ disabled }}
+      disabled={disabled}
+      onPress={onPress}
+      style={({ pressed }) => [
+        styles.tool,
+        {
+          borderColor: disabled ? colors.divider : ink,
+          backgroundColor: pressed ? colors.primarySoft : colors.surface,
+        },
+      ]}
+    >
+      <Icon size={size.icon} color={ink} />
+      <AppText
+        variant="caption"
+        maxFontSizeMultiplier={captureFontLimit}
+        style={[styles.center, { color: ink }]}
       >
         {label}
       </AppText>
@@ -499,7 +538,8 @@ function PlayerTile({
   selected: boolean;
   onPress: () => void;
 }) {
-  const ink = selected ? styles.onPrimary : null;
+  const colors = useColors();
+  const ink = selected ? { color: colors.onPrimary } : null;
   const tile = useTileWidth();
   return (
     <Pressable
@@ -509,8 +549,8 @@ function PlayerTile({
       onPress={onPress}
       style={({ pressed }) => [
         styles.tile,
-        { width: tile },
-        selected && styles.selected,
+        { width: tile, borderColor: colors.border, backgroundColor: colors.surface },
+        selected && { backgroundColor: colors.primary, borderColor: colors.primary },
         pressed && styles.pressed,
       ]}
     >
@@ -524,7 +564,7 @@ function PlayerTile({
         {t.sheet.line(line.points, line.fouls)}
       </AppText>
       {out ? (
-        <View style={styles.out}>
+        <View style={[styles.out, { backgroundColor: colors.warningFill }]}>
           <CircleAlert size={size.icon} color={colors.onWarning} />
           <AppText variant="caption" style={{ color: colors.onWarning }}>
             {t.sheet.out}
@@ -544,6 +584,7 @@ function HistoryList({
   events: SheetEvent[];
   onAdd: (events: SheetEvent[]) => void;
 }) {
+  const colors = useColors();
   const [assigning, setAssigning] = useState<string>();
   const active = activeEvents(events).reverse();
   if (active.length === 0) return <AppText muted>{t.sheet.noHistory}</AppText>;
@@ -556,7 +597,10 @@ function HistoryList({
         const { what, who } = describeEvent(sheet, event);
         const label = `${periodName(event.period ?? 1, sheet.rules.periods)} · ${what} · ${who}`;
         return (
-          <View key={event.id} style={styles.entry}>
+          <View
+            key={event.id}
+            style={[styles.entry, { borderColor: colors.divider, backgroundColor: colors.surface }]}
+          >
             <AppText variant="label">{label}</AppText>
             <Button kind="secondary" label={t.sheet.remove} onPress={() => onAdd([remove(event)])} />
             {!event.player_id &&
@@ -612,12 +656,7 @@ const styles = StyleSheet.create({
     padding: space.sm,
     borderRadius: radius.card,
     borderWidth: 2,
-    borderColor: colors.border,
-    backgroundColor: colors.surface,
   },
-  selected: { backgroundColor: colors.primary, borderColor: colors.primary },
-  onPrimary: { color: colors.onPrimary },
-  primaryText: { color: colors.primary },
   center: { textAlign: 'center' },
   pressed: { opacity: 0.7 },
   disabled: { opacity: 0.4 },
@@ -630,8 +669,6 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     borderRadius: radius.control,
     borderWidth: 1,
-    borderColor: colors.border,
-    backgroundColor: colors.surface,
   },
   body: { padding: space.sm, gap: space.sm },
   grid: { flexDirection: 'row', flexWrap: 'wrap', gap: space.sm },
@@ -643,23 +680,18 @@ const styles = StyleSheet.create({
     padding: space.xs,
     borderRadius: radius.card,
     borderWidth: 2,
-    borderColor: colors.border,
-    backgroundColor: colors.surface,
   },
   out: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: space.xs,
     paddingHorizontal: space.xs,
-    borderRadius: radius.control,
-    backgroundColor: colors.warningFill,
+    borderRadius: radius.pill,
   },
   pad: {
     gap: space.sm,
     padding: space.sm,
-    backgroundColor: colors.surface,
     borderTopWidth: 1,
-    borderColor: colors.divider,
   },
   padWide: { borderTopWidth: 0, borderLeftWidth: 1 },
   capture: {
@@ -668,9 +700,9 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     borderRadius: radius.control,
-    backgroundColor: colors.primary,
+    borderWidth: 2,
   },
-  undo: {
+  tool: {
     flex: 1,
     minHeight: size.capture,
     alignItems: 'center',
@@ -678,8 +710,6 @@ const styles = StyleSheet.create({
     gap: space.xs,
     borderRadius: radius.control,
     borderWidth: 2,
-    borderColor: colors.primary,
-    backgroundColor: colors.surface,
   },
   list: { gap: space.sm },
   entry: {
@@ -687,7 +717,5 @@ const styles = StyleSheet.create({
     padding: space.md,
     borderRadius: radius.card,
     borderWidth: 1,
-    borderColor: colors.divider,
-    backgroundColor: colors.surface,
   },
 });

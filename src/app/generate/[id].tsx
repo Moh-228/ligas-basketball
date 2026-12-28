@@ -4,6 +4,7 @@ import { DateField } from '@/components/DateField';
 import {
   AppText,
   Button,
+  Card,
   CheckGroup,
   ChoiceGroup,
   ConfirmButton,
@@ -170,6 +171,8 @@ function Form({ division, league, teams, groups, venues, matches }: Data) {
   return (
     <>
       {grouped ? <AppText muted>{t.schedule.groupsOnly}</AppText> : null}
+      <Card padded>
+      <AppText variant="heading">{t.schedule.format}</AppText>
       {own.length > 0 && canReplace ? (
         <ChoiceGroup
           label={t.schedule.mode}
@@ -190,6 +193,9 @@ function Form({ division, league, teams, groups, venues, matches }: Data) {
           { value: '2', label: t.schedule.twoLegs },
         ]}
       />
+      </Card>
+      <Card padded>
+      <AppText variant="heading">{t.schedule.when}</AppText>
       <DateField
         label={t.schedule.startDate}
         mode="date"
@@ -224,7 +230,8 @@ function Form({ division, league, teams, groups, venues, matches }: Data) {
           }}
         />
       </Section>
-      <Section>
+      </Card>
+      <Card padded>
         {venues.length > 0 ? (
           <CheckGroup
             label={t.schedule.venues}
@@ -240,7 +247,7 @@ function Form({ division, league, teams, groups, venues, matches }: Data) {
           label={t.schedule.manageVenues}
           onPress={() => router.push(`/league/${division.organization_id}/venues`)}
         />
-      </Section>
+      </Card>
       <Notice kind="warning" message={problem} />
       <Button kind={preview ? 'secondary' : 'primary'} label={t.schedule.preview} onPress={build} />
       {preview ? (

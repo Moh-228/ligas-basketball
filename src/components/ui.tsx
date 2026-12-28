@@ -1,6 +1,7 @@
 // Shared building blocks. Every screen is made of these.
 import { Stack } from 'expo-router';
 import {
+  Check,
   ChevronDown,
   ChevronRight,
   ChevronUp,
@@ -142,10 +143,16 @@ export function Screen({
   );
 }
 
-export function Card({ children }: { children: ReactNode }) {
+export function Card({ children, padded }: { children: ReactNode; padded?: boolean }) {
   const colors = useColors();
   return (
-    <View style={[styles.card, { backgroundColor: colors.surface, borderColor: colors.divider }]}>
+    <View
+      style={[
+        styles.card,
+        padded && styles.disclosed,
+        { backgroundColor: colors.surface, borderColor: colors.divider },
+      ]}
+    >
       {children}
     </View>
   );
@@ -155,13 +162,18 @@ export function Card({ children }: { children: ReactNode }) {
 export function Disclosure({ title, children }: { title: string; children: ReactNode }) {
   const colors = useColors();
   const [open, setOpen] = useState(false);
+  // Once opened it stays mounted, so folding it does not lose what was typed.
+  const [opened, setOpened] = useState(false);
   const Icon = open ? ChevronUp : ChevronDown;
   return (
     <Card>
       <Pressable
         accessibilityRole="button"
         accessibilityState={{ expanded: open }}
-        onPress={() => setOpen(!open)}
+        onPress={() => {
+          setOpen(!open);
+          setOpened(true);
+        }}
         style={({ pressed }) => [styles.disclosure, pressed && { backgroundColor: colors.raised }]}
       >
         <AppText variant="label" style={styles.flex}>
@@ -169,7 +181,7 @@ export function Disclosure({ title, children }: { title: string; children: React
         </AppText>
         <Icon size={size.icon} color={colors.textMuted} />
       </Pressable>
-      {open ? <View style={styles.disclosed}>{children}</View> : null}
+      {opened ? <View style={[styles.disclosed, !open && styles.folded]}>{children}</View> : null}
     </Card>
   );
 }
@@ -220,6 +232,10 @@ function Choice({
   onPress: () => void;
 }) {
   const colors = useColors();
+  // Several answers: a tick and a soft fill, so they do not flood the screen with colour
+  // nor depend on it. One answer: the solid pill.
+  const ticked = role === 'checkbox' && selected;
+  const solid = role === 'radio' && selected;
   return (
     <Pressable
       accessibilityRole={role}
@@ -229,12 +245,13 @@ function Choice({
         styles.choice,
         {
           borderColor: selected ? colors.primary : colors.border,
-          backgroundColor: selected ? colors.primary : colors.surface,
+          backgroundColor: solid ? colors.primary : ticked ? colors.primarySoft : colors.surface,
         },
         pressed && styles.pressed,
       ]}
     >
-      <AppText variant="label" style={selected ? { color: colors.onPrimary } : null}>
+      {ticked ? <Check size={size.icon} color={colors.primary} /> : null}
+      <AppText variant="label" style={solid ? { color: colors.onPrimary } : null}>
         {label}
       </AppText>
     </Pressable>
@@ -574,6 +591,7 @@ const styles = StyleSheet.create({
     paddingVertical: space.sm,
   },
   disclosed: { gap: space.sm, padding: space.md },
+  folded: { display: 'none' },
   chips: { gap: space.sm },
   rowMain: { flex: 1, minHeight: size.touch, flexDirection: 'row', alignItems: 'center', gap: space.md },
   bone: { height: size.row, borderRadius: radius.card },
@@ -602,7 +620,10 @@ const styles = StyleSheet.create({
   choices: { flexDirection: 'row', flexWrap: 'wrap', gap: space.sm },
   choice: {
     minHeight: size.touch,
+    flexDirection: 'row',
+    alignItems: 'center',
     justifyContent: 'center',
+    gap: space.xs,
     paddingHorizontal: space.lg,
     paddingVertical: space.sm,
     borderRadius: radius.pill,

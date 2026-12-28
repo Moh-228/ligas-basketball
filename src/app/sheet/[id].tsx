@@ -1,7 +1,9 @@
 import { useKeepAwake } from 'expo-keep-awake';
-import { router, useLocalSearchParams } from 'expo-router';
-import { useEffect, useRef, useState, type ReactNode } from 'react';
-import { View } from 'react-native';
+import { router, Stack, useFocusEffect, useLocalSearchParams } from 'expo-router';
+import { StatusBar } from 'expo-status-bar';
+import { Moon, Sun } from 'lucide-react-native';
+import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
+import { Pressable, StyleSheet, View } from 'react-native';
 import { Board } from '@/components/Board';
 import { useConfirmable } from '@/components/Confirmable';
 import {
@@ -37,12 +39,68 @@ import { deviceId, newId, nextSequence } from '@/lib/device';
 import { errorMessage, isNetworkError } from '@/lib/errors';
 import { useAction, useLoad } from '@/lib/hooks';
 import { request, useOffline } from '@/lib/offline';
+import { saveSunMode, storedSunMode } from '@/lib/sunMode';
 import { byJersey } from '@/lib/validation';
-import { space } from '@/theme';
+import { dark, fonts, radius, size, space, sun } from '@/theme';
+import { ThemeContext } from '@/theme/context';
 
 const isOpen = (sheet: Sheet) => sheet.status === 'scheduled' || sheet.status === 'in_progress';
 
+/** The sheet has its own light mode, chosen with a button that is always in the top bar. */
 export default function SheetScreen() {
+  const [light, setLight] = useState(storedSunMode);
+  const [focused, setFocused] = useState(true);
+  useFocusEffect(
+    useCallback(() => {
+      setFocused(true);
+      // Other screens stay dark, also the ones opened from here.
+      return () => setFocused(false);
+    }, []),
+  );
+  const colors = light ? sun : dark;
+  const Icon = light ? Moon : Sun;
+
+  return (
+    <ThemeContext.Provider value={colors}>
+      <Stack.Screen
+        options={{
+          headerStyle: { backgroundColor: colors.surface },
+          headerTintColor: colors.primary,
+          headerTitleStyle: { fontFamily: fonts.bold, color: colors.text },
+          contentStyle: { backgroundColor: colors.background },
+          headerRight: () => (
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel={light ? t.sheet.darkModeLabel : t.sheet.sunModeLabel}
+              onPress={() => {
+                setLight(!light);
+                saveSunMode(!light);
+              }}
+              style={({ pressed }) => [
+                styles.mode,
+                { borderColor: colors.border },
+                pressed && { backgroundColor: colors.raised },
+              ]}
+            >
+              <Icon size={size.icon} color={colors.text} />
+              <AppText
+                variant="label"
+                maxFontSizeMultiplier={1.4}
+                style={{ color: colors.text }}
+              >
+                {light ? t.sheet.darkMode : t.sheet.sunMode}
+              </AppText>
+            </Pressable>
+          ),
+        }}
+      />
+      {focused ? <StatusBar style={light ? 'dark' : 'light'} /> : null}
+      <SheetContent />
+    </ThemeContext.Provider>
+  );
+}
+
+function SheetContent() {
   const { id } = useLocalSearchParams<{ id: string }>();
   useKeepAwake();
   const store = useOffline();
@@ -569,3 +627,15 @@ function BoxScore({ sheet }: { sheet: Sheet }) {
     </Screen>
   );
 }
+
+const styles = StyleSheet.create({
+  mode: {
+    minHeight: size.touch,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: space.xs,
+    paddingHorizontal: space.md,
+    borderWidth: 1,
+    borderRadius: radius.pill,
+  },
+});
