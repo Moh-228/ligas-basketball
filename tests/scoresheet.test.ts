@@ -4,11 +4,13 @@ import {
   activeEvents,
   alerts,
   isDoubleTap,
-  isFouledOut,
+  isOut,
   lastUndoable,
   playerLine,
   teamFouls,
   teamScore,
+  teamsWithoutPlayers,
+  timeouts,
   type SheetEvent,
 } from '../src/features/scoresheet.ts';
 import { createQueue, type SyncResult } from '../src/lib/eventQueue.ts';
@@ -46,8 +48,36 @@ describe('score', () => {
     // Overtime continues the fourth period.
     assert.equal(teamFouls(events, 'a', 5, '5x5', five), 2);
     assert.equal(teamFouls(events, 'a', 1, '3x3', three), 3);
-    assert.ok(isFouledOut(5, '5x5', five));
-    assert.ok(!isFouledOut(9, '3x3', three));
+  });
+
+  const by = (...types: ('P' | 'T' | 'U' | 'D')[]) =>
+    types.map((foul_type) => foul('a', { player_id: 'p', foul_type }));
+
+  test('fouled out and disqualified', () => {
+    assert.ok(isOut(by('P', 'P', 'P', 'P', 'P'), 'p', '5x5', five));
+    assert.ok(!isOut(by('P', 'P', 'T'), 'p', '5x5', five));
+    assert.ok(isOut(by('T', 'U'), 'p', '5x5', five));
+    assert.ok(isOut(by('D'), 'p', '5x5', five));
+    // 3x3 has no personal limit and only two unsportsmanlike fouls count.
+    assert.ok(!isOut(by('P', 'P', 'P', 'P', 'P', 'T', 'U'), 'p', '3x3', three));
+    assert.ok(isOut(by('U', 'U'), 'p', '3x3', three));
+  });
+
+  test('3x3 counts unsportsmanlike twice; coach fouls are not team fouls', () => {
+    const events = [...by('U', 'D', 'T'), foul('a', { foul_type: 'C' })];
+    assert.equal(teamFouls(events, 'a', 1, '3x3', three), 5);
+    assert.equal(teamFouls(events, 'a', 1, '5x5', five), 3);
+  });
+
+  test('time-outs per half, per overtime and per 3x3 game', () => {
+    const at = (period: number): SheetEvent => ({
+      id: `e${++next}`, kind: 'timeout', team_id: 'a', period,
+    });
+    const events = [at(1), at(2), at(4)];
+    assert.deepEqual(timeouts(events, 'a', 2, '5x5', five), { used: 2, limit: 2 });
+    assert.deepEqual(timeouts(events, 'a', 3, '5x5', five), { used: 1, limit: 3 });
+    assert.deepEqual(timeouts(events, 'a', 5, '5x5', five), { used: 0, limit: 1 });
+    assert.deepEqual(timeouts(events, 'a', 1, '3x3', three), { used: 3, limit: 1 });
   });
 });
 
@@ -141,4 +171,14 @@ describe('queue', () => {
     const result = await queue.flush();
     assert.deepEqual([result.held, result.rejected.length, queue.pending()], [[kept.id], 1, []]);
   });
+});
+
+test('the teams with nobody registered are named', () => {
+  const teams = { home: { id: 'h' }, away: { id: 'a' } };
+  assert.deepEqual(teamsWithoutPlayers({ ...teams, players: [] }), [teams.home, teams.away]);
+  assert.deepEqual(teamsWithoutPlayers({ ...teams, players: [{ team_id: 'h' }] }), [teams.away]);
+  assert.deepEqual(
+    teamsWithoutPlayers({ ...teams, players: [{ team_id: 'a' }, { team_id: 'h' }] }),
+    [],
+  );
 });

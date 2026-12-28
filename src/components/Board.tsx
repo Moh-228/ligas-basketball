@@ -1,7 +1,7 @@
 // The scoresheet itself: scoreboard, players and capture buttons. Used both while
 // playing and to correct a finished match; the caller decides what a capture does.
 import * as Haptics from 'expo-haptics';
-import { ChevronLeft, ChevronRight, CircleAlert, History, Undo2, Users } from 'lucide-react-native';
+import { ChevronLeft, ChevronRight, CircleAlert, History, Timer, Undo2, Users } from 'lucide-react-native';
 import { useRef, useState, type ReactNode } from 'react';
 import { Pressable, ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -9,12 +9,15 @@ import { AppText, Button, Notice } from '@/components/ui';
 import {
   activeEvents,
   alerts,
+  isCoachFoul,
   isDoubleTap,
-  isFouledOut,
+  isOut,
   lastUndoable,
   playerLine,
   teamFouls,
   teamScore,
+  timeouts,
+  type FoulType,
   type SheetEvent,
 } from '@/features/scoresheet';
 import type { Sheet, SheetPlayer } from '@/features/types';
@@ -25,6 +28,8 @@ import { colors, fonts, radius, size, space } from '@/theme';
 
 /** The player slot for baskets of someone who is not on the roster. */
 const unknown = 'unknown';
+/** 5x5 only: the sheet keeps the coach's technical fouls apart. */
+const coach = 'coach';
 
 function newEvent(fields: Omit<SheetEvent, 'id' | 'seq' | 'created_at'>): SheetEvent {
   return { ...fields, id: newId(), seq: nextSequence(), created_at: new Date().toISOString() };
@@ -38,9 +43,14 @@ export const periodName = (period: number, periods: number) => {
 export function describeEvent(sheet: Sheet, event: SheetEvent) {
   const player = sheet.players.find((p) => p.player_id === event.player_id);
   const team = event.team_id === sheet.home.id ? sheet.home : sheet.away;
+  if (event.kind === 'timeout') return { what: t.sheet.timeout, who: team.name };
+  const nobody = isCoachFoul(event.foul_type) ? t.sheet.coach : t.sheet.unregistered;
   return {
-    what: event.kind === 'foul' ? t.sheet.foul : t.sheet.points(event.points ?? 0),
-    who: player ? `#${player.jersey} ${player.name}` : `${t.sheet.unregistered} (${team.name})`,
+    what:
+      event.kind === 'foul'
+        ? t.sheet.foulNames[event.foul_type ?? 'P']
+        : t.sheet.points(event.points ?? 0),
+    who: player ? `#${player.jersey} ${player.name}` : `${nobody} (${team.name})`,
   };
 }
 
@@ -75,6 +85,7 @@ export function Board({
   const [history, setHistory] = useState(false);
   const [message, setMessage] = useState<string>();
   const [warned, setWarned] = useState<string>();
+  const [otherFouls, setOtherFouls] = useState(false);
   const lastTap = useRef<{ key: string; at: number }>(undefined);
 
   const { modality, rules } = sheet;
@@ -85,37 +96,61 @@ export function Board({
     .sort((a, b) => byJersey(a.jersey, b.jersey));
   const selected = roster.find((p) => p.player_id === player);
   const selectedName =
-    player === unknown ? t.sheet.unregistered : selected && `#${selected.jersey} ${selected.name}`;
+    player === unknown
+      ? t.sheet.unregistered
+      : player === coach
+        ? t.sheet.coach
+        : selected && `#${selected.jersey} ${selected.name}`;
+  const timeout = timeouts(events, team, period, modality, rules);
   const points = modality === '3x3' ? [1, 2] : [1, 2, 3];
 
   const buzz = () =>
     void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => undefined);
 
-  const capture = (value: number | null) => {
+  const add = (fields: Omit<SheetEvent, 'id' | 'seq' | 'created_at'>) => {
+    const event = newEvent(fields);
+    onAdd([event]);
+    buzz();
+    const { what, who } = describeEvent(sheet, event);
+    setMessage(t.sheet.captured(what, who));
+  };
+
+  const capture = (value: number | null, foul?: FoulType) => {
     if (!selectedName) return;
-    const key = `${team} ${player} ${value}`;
+    const key = `${team} ${player} ${value ?? foul}`;
     const at = Date.now();
     if (isDoubleTap(lastTap.current, key, at)) return;
 
-    const id = player === unknown ? null : player!;
-    if (id && warned !== key && isFouledOut(playerLine(events, id).fouls, modality, rules)) {
+    const id = player === unknown || player === coach ? null : player!;
+    if (id && warned !== key && isOut(events, id, modality, rules)) {
       setWarned(key);
       setMessage(t.sheet.outWarning(selectedName));
       return;
     }
     lastTap.current = { key, at };
     setWarned(undefined);
-    const event = newEvent({
+    setOtherFouls(false);
+    add({
       kind: value === null ? 'foul' : 'score',
       team_id: team,
       player_id: id,
       points: value,
+      foul_type: value === null ? foul : undefined,
       period,
     });
-    onAdd([event]);
-    buzz();
-    const { what, who } = describeEvent(sheet, event);
-    setMessage(t.sheet.captured(what, who));
+  };
+
+  const callTimeout = () => {
+    const key = `${team} timeout`;
+    const at = Date.now();
+    if (isDoubleTap(lastTap.current, key, at)) return;
+    lastTap.current = { key, at };
+    add({ kind: 'timeout', team_id: team, period });
+  };
+
+  const pick = (next: string) => {
+    setPlayer(next);
+    setOtherFouls(false);
   };
 
   const undo = () => {
@@ -143,6 +178,7 @@ export function Board({
             onPress={() => {
               setTeam(side.id);
               setPlayer(undefined);
+              setOtherFouls(false);
               setHistory(false);
             }}
             style={({ pressed }) => [styles.side, active && styles.selected, pressed && styles.pressed]}
@@ -194,21 +230,19 @@ export function Board({
           key={p.player_id}
           player={p}
           line={playerLine(events, p.player_id)}
-          out={isFouledOut(playerLine(events, p.player_id).fouls, modality, rules)}
+          out={isOut(events, p.player_id, modality, rules)}
           selected={p.player_id === player}
-          onPress={() => setPlayer(p.player_id)}
+          onPress={() => pick(p.player_id)}
         />
       ))}
-      <Pressable
-        accessibilityRole="radio"
-        accessibilityState={{ checked: player === unknown }}
-        onPress={() => setPlayer(unknown)}
-        style={({ pressed }) => [styles.tile, player === unknown && styles.selected, pressed && styles.pressed]}
-      >
-        <AppText variant="label" style={[styles.center, player === unknown && styles.onPrimary]}>
-          {t.sheet.unregistered}
-        </AppText>
-      </Pressable>
+      <OtherTile
+        label={t.sheet.unregistered}
+        selected={player === unknown}
+        onPress={() => pick(unknown)}
+      />
+      {modality === '5x5' ? (
+        <OtherTile label={t.sheet.coach} selected={player === coach} onPress={() => pick(coach)} />
+      ) : null}
     </View>
   );
 
@@ -218,15 +252,59 @@ export function Board({
         {message ?? (selectedName ? t.sheet.selected(selectedName) : t.sheet.pick)}
       </AppText>
       <View style={styles.row}>
-        {points.map((value) => (
-          <CaptureButton
-            key={value}
-            label={t.sheet.points(value)}
-            disabled={!selectedName}
-            onPress={() => capture(value)}
-          />
-        ))}
-        <CaptureButton label={t.sheet.foul} disabled={!selectedName} onPress={() => capture(null)} />
+        {player === coach ? (
+          (['C', 'B'] as const).map((type) => (
+            <CaptureButton
+              key={type}
+              label={t.sheet.foulButtons[type]}
+              accessibilityLabel={t.sheet.foulNames[type]}
+              disabled={false}
+              onPress={() => capture(null, type)}
+            />
+          ))
+        ) : otherFouls ? (
+          <>
+            {(['T', 'U', 'D'] as const).map((type) => (
+              <CaptureButton
+                key={type}
+                small
+                label={t.sheet.foulButtons[type]}
+                accessibilityLabel={t.sheet.foulNames[type]}
+                disabled={!selectedName}
+                onPress={() => capture(null, type)}
+              />
+            ))}
+            <CaptureButton
+              small
+              label={t.common.back}
+              disabled={false}
+              onPress={() => setOtherFouls(false)}
+            />
+          </>
+        ) : (
+          <>
+            {points.map((value) => (
+              <CaptureButton
+                key={value}
+                label={t.sheet.points(value)}
+                disabled={!selectedName}
+                onPress={() => capture(value)}
+              />
+            ))}
+            <CaptureButton
+              label={t.sheet.foul}
+              disabled={!selectedName}
+              onPress={() => capture(null, 'P')}
+            />
+            <CaptureButton
+              small
+              label={t.sheet.otherFoul}
+              accessibilityLabel={t.sheet.otherFoulLabel}
+              disabled={!selectedName}
+              onPress={() => setOtherFouls(true)}
+            />
+          </>
+        )}
       </View>
       <View style={styles.row}>
         <Pressable
@@ -237,8 +315,24 @@ export function Board({
           style={({ pressed }) => [styles.undo, !onUndo && styles.disabled, pressed && styles.pressed]}
         >
           <Undo2 size={size.icon} color={colors.primary} />
-          <AppText variant="label" style={styles.primaryText}>
+          <AppText variant="caption" style={[styles.primaryText, styles.center]}>
             {t.sheet.undo}
+          </AppText>
+        </Pressable>
+        <Pressable
+          accessibilityRole="button"
+          accessibilityState={{ disabled: timeout.used >= timeout.limit }}
+          disabled={timeout.used >= timeout.limit}
+          onPress={callTimeout}
+          style={({ pressed }) => [
+            styles.undo,
+            timeout.used >= timeout.limit && styles.disabled,
+            pressed && styles.pressed,
+          ]}
+        >
+          <Timer size={size.icon} color={colors.primary} />
+          <AppText variant="caption" style={[styles.primaryText, styles.center]}>
+            {t.sheet.timeoutButton(timeout.used, timeout.limit)}
           </AppText>
         </Pressable>
         <Pressable
@@ -251,7 +345,7 @@ export function Board({
           ) : (
             <History size={size.icon} color={colors.primary} />
           )}
-          <AppText variant="label" style={styles.primaryText}>
+          <AppText variant="caption" style={[styles.primaryText, styles.center]}>
             {history ? t.sheet.hideHistory : t.sheet.history}
           </AppText>
         </Pressable>
@@ -312,24 +406,53 @@ function IconButton({
   );
 }
 
+function OtherTile({
+  label,
+  selected,
+  onPress,
+}: {
+  label: string;
+  selected: boolean;
+  onPress: () => void;
+}) {
+  return (
+    <Pressable
+      accessibilityRole="radio"
+      accessibilityState={{ checked: selected }}
+      onPress={onPress}
+      style={({ pressed }) => [styles.tile, selected && styles.selected, pressed && styles.pressed]}
+    >
+      <AppText variant="label" style={[styles.center, selected && styles.onPrimary]}>
+        {label}
+      </AppText>
+    </Pressable>
+  );
+}
+
 function CaptureButton({
   label,
+  accessibilityLabel,
+  small,
   disabled,
   onPress,
 }: {
   label: string;
+  accessibilityLabel?: string;
+  small?: boolean;
+
   disabled: boolean;
   onPress: () => void;
 }) {
   return (
     <Pressable
       accessibilityRole="button"
+      accessibilityLabel={accessibilityLabel}
       accessibilityState={{ disabled }}
       disabled={disabled}
       onPress={onPress}
       style={({ pressed }) => [styles.capture, disabled && styles.disabled, pressed && styles.pressed]}
     >
-      <AppText variant="heading" style={styles.onPrimary}>
+      <AppText variant={small ? 'label' : 'heading'} style={[styles.onPrimary, styles.center]}>
         {label}
       </AppText>
     </Pressable>
@@ -403,7 +526,10 @@ function HistoryList({
           <View key={event.id} style={styles.entry}>
             <AppText variant="label">{label}</AppText>
             <Button kind="secondary" label={t.sheet.remove} onPress={() => onAdd([remove(event)])} />
-            {!event.player_id && assigning !== event.id ? (
+            {!event.player_id &&
+            event.kind !== 'timeout' &&
+            !isCoachFoul(event.foul_type) &&
+            assigning !== event.id ? (
               <Button kind="secondary" label={t.sheet.assign} onPress={() => setAssigning(event.id)} />
             ) : null}
             {assigning === event.id
@@ -424,6 +550,7 @@ function HistoryList({
                             team_id: event.team_id,
                             player_id: p.player_id,
                             points: event.points,
+                            foul_type: event.foul_type,
                             period: event.period,
                           }),
                         ]);
@@ -513,10 +640,9 @@ const styles = StyleSheet.create({
   undo: {
     flex: 1,
     minHeight: size.capture,
-    flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
-    gap: space.sm,
+    gap: space.xs,
     borderRadius: radius.control,
     borderWidth: 2,
     borderColor: colors.primary,

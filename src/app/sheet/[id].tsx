@@ -24,7 +24,13 @@ import {
   openSheet,
 } from '@/features/api';
 import type { OfflineStore } from '@/features/offline';
-import { lastUndoable, playerLine, teamScore, type SheetEvent } from '@/features/scoresheet';
+import {
+  lastUndoable,
+  playerLine,
+  teamScore,
+  teamsWithoutPlayers,
+  type SheetEvent,
+} from '@/features/scoresheet';
 import type { Sheet, SheetClaim } from '@/features/types';
 import { t } from '@/i18n/es';
 import { deviceId, newId, nextSequence } from '@/lib/device';
@@ -191,6 +197,7 @@ function Attendance({
   actions: (present: string[]) => ReactNode;
 }) {
   const [present, setPresent] = useState(initial);
+  const empty = teamsWithoutPlayers(sheet);
 
   return (
     <Screen>
@@ -209,6 +216,24 @@ function Attendance({
           />
         ))}
       </Section>
+      {empty.length > 0 ? (
+        <Section>
+          {empty.map((team) => (
+            <Section key={team.id}>
+              <Notice kind="warning" message={t.sheet.noPlayers(team.name)} />
+              {sheet.organizer ? (
+                <Button
+                  kind="secondary"
+                  label={t.sheet.register(team.name)}
+                  onPress={() => router.push(`/team/${team.id}`)}
+                />
+              ) : null}
+            </Section>
+          ))}
+          {sheet.organizer ? null : <AppText>{t.sheet.askOrganizer}</AppText>}
+          <AppText muted>{empty.length === 2 ? t.sheet.needPlayers : t.sheet.oneTeamEmpty}</AppText>
+        </Section>
+      ) : null}
       {actions(present)}
     </Screen>
   );
@@ -264,18 +289,23 @@ function Live({
   if ((attendance.length === 0 && events.length === 0) || editingPlayers) {
     return (
       <Attendance
+        // Start over when players are registered, so they come in checked.
+        key={sheet.players.length}
         sheet={sheet}
         initial={attendance.length > 0 ? attendance : sheet.players.map((p) => p.player_id)}
-        actions={(players) => (
-          <Button
-            label={t.sheet.start}
-            onPress={() => {
-              store.setAttendance(match, players);
-              setEditingPlayers(false);
-              send();
-            }}
-          />
-        )}
+        actions={(players) =>
+          // Starting with nobody would only show this screen again.
+          sheet.players.length > 0 ? (
+            <Button
+              label={t.sheet.start}
+              onPress={() => {
+                store.setAttendance(match, players);
+                setEditingPlayers(false);
+                send();
+              }}
+            />
+          ) : null
+        }
       />
     );
   }

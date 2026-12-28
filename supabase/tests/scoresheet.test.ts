@@ -253,6 +253,38 @@ describe('corrections', () => {
   });
 });
 
+describe('foul types and time-outs', () => {
+  const typed = (n: number, type: string, who: string | null = a): Item => ({
+    ...foul(n, home, a), player_id: who, foul_type: type,
+  });
+  const timeout = (n: number, who: string | null = null): Item => ({
+    id: uuid(n), seq: n, kind: 'timeout', team_id: home, player_id: who, period: 1,
+  });
+
+  test('are kept and returned with the sheet', async () => {
+    await as(db, ids.scorer, async (run) => {
+      await open(run);
+      const result = await sync(run, [foul(1, home, a), typed(2, 'U'), typed(3, 'C', null), timeout(4)]);
+      assert.deepEqual([result.applied.length, result.rejected.length], [4, 0]);
+      const events = await value<{ kind: string; foul_type: string | null }[]>(
+        run,
+        `select public.get_sheet('${match}') -> 'events' as v`,
+      );
+      assert.deepEqual(events.map((e) => [e.kind, e.foul_type]), [
+        ['foul', 'P'], ['foul', 'U'], ['foul', 'C'], ['timeout', null],
+      ]);
+    });
+  });
+
+  test('a coach foul or a time-out cannot name a player', async () => {
+    await as(db, ids.scorer, async (run) => {
+      await open(run);
+      const result = await sync(run, [typed(1, 'B'), timeout(2, a), typed(3, 'X')]);
+      assert.equal(result.rejected.length, 3);
+    });
+  });
+});
+
 describe('3x3', () => {
   test('has no 3-point baskets and gets overtime and foul rules', async () => {
     await as(db, ids.organizerB, async (run) => {
@@ -269,6 +301,13 @@ describe('3x3', () => {
         'b7000000-0000-0000-0000-000000000002',
       );
       assert.match(result.rejected[0]!.message, /3x3/);
+      const coached = await sync(
+        run,
+        [{ ...foul(61, 'b6000000-0000-0000-0000-000000000003', a), player_id: null, foul_type: 'C' }],
+        phone,
+        'b7000000-0000-0000-0000-000000000002',
+      );
+      assert.match(coached.rejected[0]!.message, /coach/);
     });
   });
 });

@@ -1,0 +1,19 @@
+{
+  "name": "phase0-reading-test",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "read": "node --env-file-if-exists=../../.env src/read.ts",
+    "report": "node src/report.ts",
+    "test": "node --test \"test/*.test.ts\"",
+    "typecheck": "tsc -p tsconfig.json"
+  },
+  "dependencies": {
+    "@anthropic-ai/sdk": "^1.25.0",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.12",
+    "typescript": "^7.1.2"
+  }
+}

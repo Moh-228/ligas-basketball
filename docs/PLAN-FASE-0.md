@@ -1,6 +1,6 @@
 # Plan de la fase 0: prueba de lectura
 
-Estado: **pendiente de aprobación**.
+Estado: **aplazada** (2026-12-27, sin presupuesto para las lecturas). Herramienta lista en [tools/phase0](../tools/phase0/README.md); falta capturar los datos reales y correr los modelos. El modelo entrega lo escrito (canastas del marcador, faltas, parciales) y el código calcula los datos por jugador.
 
 ## Objetivo
 

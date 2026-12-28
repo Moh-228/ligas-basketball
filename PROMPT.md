@@ -3,7 +3,7 @@ Actúa como desarrollador senior de apps móviles. Vamos a construir por fases u
 STACK
 - Expo (última versión estable), React Native, TypeScript estricto, Expo Router
 - Supabase: PostgreSQL, Auth, Storage, Edge Functions y RLS
-- Lectura de fotos: modelo de IA con visión, llamado solo desde una Edge Function. Nunca pongas claves en la app.
+- Lectura de fotos: modelo de IA con visión, llamado solo desde una Edge Function. Nunca pongas claves en la app. [Función futura, fuera de la primera versión]
 - Android e iOS. No uses librerías exclusivas de una plataforma.
 
 VARIAS LIGAS (MULTI-TENANT)
@@ -54,17 +54,17 @@ FUNCIONES
 3. Estadísticas por jugador: tiros anotados de 1, 2 y 3 (en 3x3 solo de 1 y 2) y faltas. Los puntos se calculan desde los tiros. Totales, promedios y líderes. Deja el modelo preparado para agregar otras estadísticas.
 4. Tabla de posiciones calculada automáticamente.
 5. Hoja digital: captura rápida por jugador, con deshacer y soporte sin conexión que sincronice después.
-6. Foto de la hoja (abajo). Guarda en las mismas tablas que la hoja digital.
+6. Foto de la hoja (abajo). Guarda en las mismas tablas que la hoja digital. [Función futura, fuera de la primera versión]
 7. Vista pública: calendario, resultados, tablas, llaves y líderes.
 
-PLANTILLAS DE HOJA
+PLANTILLAS DE HOJA [Función futura, fuera de la primera versión]
 - Cada liga usa su propio formato en papel y puede tener varias plantillas.
 - Al configurar una, el organizador sube una hoja vacía y otra llena. La IA propone dónde está cada dato y qué significa cada marca; el organizador corrige y aprueba.
 - La plantilla guarda imagen de referencia, descripción de campos, significado de las marcas y versión.
 - Si una hoja solo trae puntos totales, guarda el total y deja el desglose de tiros como desconocido, no como cero.
 - Ofrece también una hoja estándar imprimible, diseñada para leerse bien.
 
-LECTURA DE LA FOTO
+LECTURA DE LA FOTO [Función futura, fuera de la primera versión]
 a. El anotador elige el partido y toma o sube una o varias fotos.
 b. La función recibe las fotos, la plantilla de la liga y los jugadores de ambos equipos.
 c. La IA devuelve JSON validado con un esquema: número, jugador, tiros, puntos, faltas y confianza por campo.
@@ -82,6 +82,7 @@ REGLAS TÉCNICAS
 - Pruebas automáticas para permisos, suscripción, tabla, desempates y llaves (incluye 6, 7, 8 y 12 equipos).
 
 FUERA DE LA PRIMERA VERSIÓN
+Función futura (se conserva descrita arriba, no se construye en la primera versión): lectura de la hoja por foto, plantillas de hoja (incluida la hoja estándar imprimible) y las fases 0 y 6.
 Inscripciones y pagos de equipos, suspensiones de jugadores, validación de edades, notificaciones [SUPUESTO] y cobro automático de la suscripción [SUPUESTO].
 
 DISEÑO Y SKILLS
@@ -96,16 +97,16 @@ DISEÑO Y SKILLS
 - Si una skill contradice este prompt, manda este prompt.
 
 FASES
-0. Prueba de lectura: script independiente que evalúe hojas reales de al menos 3 ligas contra datos capturados a mano y reporte la precisión por campo
+0. Prueba de lectura: script independiente que evalúe hojas reales de al menos 3 ligas contra datos capturados a mano y reporte la precisión por campo [Función futura, fuera de la primera versión]
 1. Modelo de datos, migraciones, RLS y datos de ejemplo con dos ligas
 2. Autenticación, ligas, invitación de anotadores, estado de suscripción, competencias, categorías, equipos y jugadores
 3. Calendario, partidos y hoja digital
 4. Estadísticas y tabla de posiciones
 5. Eliminatorias
-6. Plantillas y foto de la hoja
+6. Plantillas y foto de la hoja [Función futura, fuera de la primera versión]
 7. Vista pública, pulido y preparación para tiendas
 
 FORMA DE TRABAJO
 Antes de programar, señala contradicciones o huecos y propón el modelo de datos y la estructura de carpetas. Espera mi aprobación. Trabaja una fase a la vez; al terminar cada una, ejecuta las pruebas, dime cómo verificarla y detente.
 
-Empieza con la propuesta general y el plan de la fase 0. Si aún no tengo las hojas, continúa con la fase 1.
+Empieza con la propuesta general y el plan de la fase 0. Si aún no tengo las hojas, continúa con la fase 1. (La fase 0 quedó después como función futura.)

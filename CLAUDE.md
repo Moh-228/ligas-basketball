@@ -38,11 +38,13 @@ Expo (última estable), React Native, TypeScript estricto, Expo Router. Supabase
 
 ## Pendientes
 - Probar en Android, con lector de pantalla, letra grande y tableta.
-- `delete-account` usa las claves antiguas (`SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY`): confirmar que eliminar la cuenta funciona en el proyecto real.
+- Eliminar la cuenta en el proyecto real: el 2026-12-27 la función `delete-account` estaba activa y las migraciones al día, pero falta que el usuario haga la prueba. La función usa las claves antiguas (`SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY`); si falla, revisar eso primero.
 - Para publicar: servicio de correo con dominio propio.
-- Fase 6: corregir una hoja o quién jugó rehace las estadísticas desde las capturas; resolverlo para partidos leídos de una foto.
+- Lectura de fotos y plantillas de hoja (fases 0 y 6): función futura, fuera de la primera versión (marcado en PROMPT.md el 2026-12-27, sin presupuesto para pagar cada lectura). No proponerlas hasta que el usuario las retome.
 - Iconos y pantalla de arranque: fase 7.
-- Fase 0 (prueba de lectura, [docs/PLAN-FASE-0.md](docs/PLAN-FASE-0.md)): aprobada, esperando hojas reales; debe cerrarse antes de la fase 6.
+- Al retomarla: la herramienta de la fase 0 está en [tools/phase0](tools/phase0/README.md) (6 hojas; faltan datos capturados a mano y credenciales) y debe cerrarse antes de la fase 6. Resolver además que corregir una hoja o quién jugó rehace las estadísticas desde las capturas, también en partidos leídos de una foto.
+- Formatos de las hojas FIBA 5x5 y 3x3: [docs/HOJAS-FIBA.md](docs/HOJAS-FIBA.md). El 2026-12-26 la hoja digital agregó tipos de falta y tiempos muertos; el usuario confirmó que funciona.
+- "¿Quién juega?" avisa qué equipos no tienen jugadores y el organizador va desde ahí a registrarlos (2026-12-27): falta verlo en el teléfono.
 
 ## Fase actual
-Ninguna en curso. La siguiente es la **fase 6**: no empezarla sin el visto bueno del usuario; antes debe cerrarse la fase 0.
+Ninguna en curso. La siguiente es la **fase 7**. El 2026-12-27 se presentó su plan y aún no está aprobado; no empezarla sin el visto bueno del usuario. Partes: (1) vista pública sin cuenta, entrando con el enlace de la liga; (2) pulido: iconos, arranque, accesibilidad, Android; (3) preparación para tiendas. Propuesto sin confirmar: vista pública solo dentro de la app y apellidos abreviados por defecto en divisiones nuevas.
