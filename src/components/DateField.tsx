@@ -59,7 +59,7 @@ export function DateField({
       is24Hour
       locale="es-MX"
       accentColor={colors.primary}
-      themeVariant="light"
+      themeVariant="dark"
       onValueChange={(_event, date) => {
         setOpen(false);
         onChange(fromDate(date, mode));

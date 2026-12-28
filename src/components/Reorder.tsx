@@ -3,7 +3,8 @@ import { ChevronDown, ChevronUp } from 'lucide-react-native';
 import { Pressable, StyleSheet, View } from 'react-native';
 import { AppText } from '@/components/ui';
 import { t } from '@/i18n/es';
-import { colors, radius, size, space } from '@/theme';
+import { radius, size, space } from '@/theme';
+import { useColors } from '@/theme/context';
 
 export function Reorder({
   items,
@@ -14,6 +15,7 @@ export function Reorder({
   busy?: boolean;
   onChange: (keys: string[]) => void;
 }) {
+  const colors = useColors();
   const move = (from: number, to: number) => {
     const keys = items.map((item) => item.key);
     keys.splice(to, 0, ...keys.splice(from, 1));
@@ -22,7 +24,10 @@ export function Reorder({
   return (
     <View style={styles.list}>
       {items.map((item, index) => (
-        <View key={item.key} style={styles.row}>
+        <View
+          key={item.key}
+          style={[styles.row, { backgroundColor: colors.raised, borderColor: colors.divider }]}
+        >
           <AppText variant="label" style={styles.label}>
             {`${index + 1}. ${item.label}`}
           </AppText>
@@ -43,6 +48,7 @@ export function Reorder({
                 onPress={() => move(index, to)}
                 style={({ pressed }) => [
                   styles.button,
+                  { borderColor: colors.border },
                   pressed && styles.pressed,
                   disabled && styles.disabled,
                 ]}
@@ -66,10 +72,8 @@ const styles = StyleSheet.create({
     gap: space.sm,
     paddingLeft: space.lg,
     paddingRight: space.sm,
-    backgroundColor: colors.surface,
     borderWidth: 1,
-    borderColor: colors.divider,
-    borderRadius: radius.card,
+    borderRadius: radius.control,
   },
   label: { flex: 1 },
   button: {
@@ -78,8 +82,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     borderWidth: 1,
-    borderColor: colors.border,
-    borderRadius: radius.control,
+    borderRadius: radius.pill,
   },
   pressed: { opacity: 0.7 },
   disabled: { opacity: 0.3 },

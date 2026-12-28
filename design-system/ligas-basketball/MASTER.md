@@ -1,82 +1,84 @@
 # Sistema de diseño: Ligas Basketball
 
-**Estado: aprobado el 2026-12-23.**
+**Estado: rediseño aprobado el 2026-12-28.** Sustituye al diseño claro del 2026-12-23.
 
-Base generada con ui-ux-pro-max (`--design-system`, categoría Sports, estilo Vibrant & Block-based) y adaptada a mano: PROMPT.md manda. Se descartó de la salida: rojo como color principal (era igual al de error), fondo y texto rojizos (poco legibles al sol), y todo lo de web (hero, hover, cursor, scroll-snap, CSS).
-
-Si existe `pages/<pantalla>.md`, sus reglas tienen prioridad sobre este archivo.
+Base: [docs/REDISENO.md](../../docs/REDISENO.md), con los cambios de este archivo, que mandan sobre él. PROMPT.md manda sobre todo. Si existe `pages/<pantalla>.md`, sus reglas tienen prioridad.
 
 ## Estilo
 
-Bloques sólidos y planos, alto contraste, pocos elementos por pantalla. Sin degradados, desenfoques ni fondos animados. Solo tema claro en la primera versión (uso bajo el sol).
+Tema oscuro, limpio, con esquinas amplias y espacio en blanco. El naranja solo marca lo que se puede tocar o lo prioritario. Sin degradados ni fondos animados.
+
+- **Tema oscuro en toda la app.** La hoja digital tiene además un modo claro de alto contraste para el sol (`sun`), con un botón visible para cambiarlo.
+- **Desenfoque** solo en la barra inferior y en los paneles, con fondo sólido en Android.
+- **Transiciones compartidas:** fuera (en Expo Router son solo de iOS y están en alfa).
+- Sin menú hamburguesa; sin fijar, archivar ni contadores de avisos (la app no tiene esas funciones).
 
 ## Color
 
-Contraste calculado sobre el color indicado.
+Valores en `src/theme/index.ts`; `tests/theme.test.ts` comprueba el contraste de los dos temas.
 
-| Token | Hex | Uso | Contraste |
+| Token | Oscuro | Sol | Uso |
 |---|---|---|---|
-| `primary` | `#1E3A8A` | Acciones principales, navegación activa | 10.4 con blanco |
-| `onPrimary` | `#FFFFFF` | Texto sobre `primary` | |
-| `accent` | `#C2410C` | Identidad de basquetbol: partido en juego, destacados. Nunca para errores | 5.2 con blanco |
-| `onAccent` | `#FFFFFF` | | |
-| `background` | `#F8FAFC` | Fondo | |
-| `surface` | `#FFFFFF` | Tarjetas, hojas, barras | |
-| `text` | `#0F172A` | Texto | 17.1 sobre fondo |
-| `textMuted` | `#334155` | Texto secundario | 9.9 sobre fondo |
-| `fillMuted` | `#E2E8F0` | Relleno neutro | |
-| `border` | `#64748B` | Borde de controles | 4.6 sobre fondo |
-| `divider` | `#CBD5E1` | Separadores decorativos | |
-| `error` | `#B91C1C` | Errores y acciones destructivas | 6.5 con blanco |
-| `success` | `#166534` | Confirmaciones | 7.1 con blanco |
-| `warningFill` | `#FEF08A` | Avisos y datos dudosos | |
-| `onWarning` | `#713F12` | Texto sobre aviso | 7.5 |
+| `background` | `#0E0F12` | `#FFFFFF` | Fondo (nivel 0) |
+| `surface` | `#181A20` | `#FFFFFF` | Tarjetas (nivel 1) |
+| `raised` | `#22252E` | `#F1F5F9` | Paneles, barras flotantes (nivel 2) |
+| `primary` | `#F97316` | `#9A3412` | Acción principal, activo |
+| `primaryPressed` | `#EA580C` | `#7C2D12` | Presionado |
+| `primarySoft` | naranja 14 % | `#FFEDD5` | Selección suave |
+| `onPrimary` | `#0E0F12` | `#FFFFFF` | Texto sobre `primary` |
+| `text` | `#F4F4F5` | `#000000` | Texto |
+| `textMuted` | `#A1A1AA` | `#1F2937` | Texto secundario |
+| `disabled` | `#52525B` | `#94A3B8` | Solo estados deshabilitados |
+| `border` | `#71717A` | `#1F2937` | Borde de controles |
+| `divider` | blanco 8 % | `#64748B` | Separadores decorativos |
+| `error` | `#FB7185` | `#9F1239` | Errores y destructivas |
+| `success` | `#4ADE80` | `#14532D` | Confirmaciones |
+| `warningFill` / `onWarning` | `#3A3212` / `#FDE047` | `#FDE047` / `#422006` | Avisos y dudas |
 
-`accent` y `error` se parecen en luminosidad: un error siempre lleva icono y texto, nunca solo color.
+Error, éxito y advertencia llevan siempre icono y texto. Nada se comunica solo con color.
 
 ## Tipografía
 
-- **Bebas Neue**: marcadores y títulos de pantalla. Nunca en texto corrido ni botones pequeños.
-- **Source Sans 3**: todo lo demás (400, 600, 700), con cifras tabulares en tablas.
+Una sola familia: **Source Sans 3** (400, 600, 700, 800). Cifras tabulares en marcadores y tablas.
 
-| Token | Tamaño / línea | Fuente |
+| Token | Tamaño / línea | Peso |
 |---|---|---|
-| `score` | 64 / 68 | Bebas Neue |
-| `title` | 32 / 36 | Bebas Neue |
-| `heading` | 20 / 28 | Source Sans 3 700 |
-| `body` | 16 / 24 | Source Sans 3 400 |
-| `label` | 16 / 20 | Source Sans 3 600 |
-| `caption` | 13 / 18 | Source Sans 3 400 |
+| `score` | 64 / 68 | 800 |
+| `title` | 32 / 38 | 800 |
+| `heading` | 20 / 28 | 700 |
+| `body` | 16 / 24 | 400 |
+| `label` | 16 / 20 | 600 |
+| `caption` | 13 / 18 | 400 |
 
 Se respeta el tamaño de letra del sistema.
 
-## Espaciado, forma y tacto
+## Forma y tacto
 
 - Espacio: 4, 8, 12, 16, 24, 32.
-- Radios: 8 (controles), 12 (tarjetas).
-- Sombras: ninguna en tarjetas (se usan bordes); solo en hojas inferiores y diálogos.
+- Radios: 12 (campos), 20 (tarjetas), 28 (paneles), píldora (botones y chips).
+- Tarjetas sin sombra: la diferencia de nivel la da el color.
 - Objetivo táctil mínimo: 48 dp, con 8 dp de separación. En la hoja digital, 64 dp.
-- Respuesta al tocar: visible en menos de 100 ms (`Pressable` con estado presionado).
+- Respuesta al tocar visible en menos de 100 ms. Duraciones en `motion`; respetar "reducir movimiento".
 
-## Componentes (React Native)
+## Componentes
 
-- **Botón principal:** `primary`, alto 52, texto `label`. Uno por pantalla.
-- **Botón secundario:** `surface` con borde `primary` de 2.
-- **Botón destructivo:** `error`, siempre con confirmación.
-- **Campo:** etiqueta visible arriba, borde `border`, alto 52, error debajo con icono.
-- **Lista:** filas de 56 o más, separadas por `divider`.
-- **Estados:** cada pantalla define carga, vacío, error, sin conexión y solo lectura (suscripción vencida).
-- **Navegación:** pestañas inferiores (máximo 5) con icono y texto.
+- **Botón:** píldora, alto 52. Un solo principal (naranja sólido) por pantalla; secundario con borde sutil; destructivo en `error`, siempre con confirmación.
+- **Avisos flotantes:** para lo que no es grave ni irreversible. Lo grave conserva la confirmación; los errores siguen junto a lo que falló.
+- **Deslizar:** solo donde la acción ya existe, y siempre con un botón visible además.
+- **Carga:** esqueletos con la forma del contenido, no indicadores giratorios.
+- **Encabezado:** título grande que al bajar pasa a la barra superior.
+- **Estados:** cada pantalla define carga, vacío (con acción), error, sin conexión y solo lectura.
+- **Navegación:** barra inferior en cápsula con las pestañas actuales.
 - **Iconos:** Lucide (`lucide-react-native`), sin emojis.
 
 ## Hoja digital
 
-Botones de 64 dp o más en la mitad inferior, uso con una mano, "Deshacer" siempre visible y fijo, sin gestos como única forma de hacer algo, confirmación visual de cada captura.
+Conserva su distribución: botones de 64 dp o más en la mitad inferior y "Deshacer" siempre visible y fijo. Sin desenfoque, gestos de deslizar ni animaciones que retrasen la captura.
 
 ## Implementación
 
-Tokens en `src/theme/` (TypeScript). Ningún color escrito en componentes. No usar ui-styling, shadcn/ui ni componentes web.
+Ningún color escrito en componentes: se leen con `useColors()`. No usar ui-styling, shadcn/ui ni componentes web. Librerías nuevas, solo con permiso.
 
 ## Checklist por pantalla
 
-Leer este archivo antes; al terminar, revisar accesibilidad y `references/pro-rules.md` de la skill (iconos, respuesta al tacto, contraste, áreas seguras).
+Leer este archivo antes; al terminar, revisar accesibilidad (lector de pantalla, letra grande, reducir movimiento) y `references/pro-rules.md` de la skill.

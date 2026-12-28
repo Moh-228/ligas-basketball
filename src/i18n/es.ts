@@ -535,6 +535,12 @@ export const t = {
   standings: {
     title: 'Posiciones',
     group: (name: string) => `Grupo ${name}`,
+    groupFilter: 'Grupo',
+    allGroups: 'Todos',
+    hint: 'Toca un equipo para ver sus puntos.',
+    pointsFor: 'A favor',
+    pointsAgainst: 'En contra',
+    forfeits: 'No presentados',
     position: 'Pos',
     team: 'Equipo',
     played: 'JJ',

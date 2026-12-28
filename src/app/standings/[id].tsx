@@ -2,7 +2,17 @@ import { useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { Reorder } from '@/components/Reorder';
 import { StandingsTable } from '@/components/StandingsTable';
-import { AppText, Button, Empty, Loaded, Notice, Screen, Section } from '@/components/ui';
+import {
+  AppText,
+  Button,
+  Chips,
+  Disclosure,
+  Empty,
+  Loaded,
+  Notice,
+  Screen,
+  Section,
+} from '@/components/ui';
 import {
   clearTieOrder,
   getDivision,
@@ -16,6 +26,7 @@ import { t } from '@/i18n/es';
 import { useAction, useLoad } from '@/lib/hooks';
 
 const s = t.standings;
+const everyGroup = '';
 
 /** Rows of one group (or of the whole division), in table order. */
 const byGroup = (rows: StandingRow[]) =>
@@ -42,14 +53,20 @@ export default function StandingsScreen() {
       }
     });
 
+  const data = query.data;
   return (
-    <Screen>
+    <Screen
+      title={
+        data
+          ? `${data.division.categories.name} · ${t.competition.branches[data.division.branch]}`
+          : undefined
+      }
+      subtitle={data?.league.name}
+      barTitle={s.title}
+    >
       <Loaded {...query}>
-        {({ division, league, standings }) => (
+        {({ league, standings }) => (
           <>
-            <AppText variant="title">
-              {`${division.categories.name} · ${t.competition.branches[division.branch]}`}
-            </AppText>
             {league.writable ? null : <Notice kind="warning" message={t.common.readOnly} />}
             <Notice kind="error" message={error} />
             <Tables standings={standings} division={id} busy={busy} save={save} />
@@ -72,6 +89,11 @@ function Tables({
   save: (action: () => Promise<void>) => Promise<boolean>;
 }) {
   const { rows, format, can_edit: canEdit } = standings;
+  const [chosen, setChosen] = useState(everyGroup);
+  const groups = byGroup(rows);
+  // A group that is gone after a change falls back to all of them.
+  const filtered = groups.filter(({ group }) => group === chosen);
+  const shown = filtered.length > 0 ? filtered : groups;
   if (format === 'single_elimination') return <Empty message={s.elimination} />;
   return (
     <>
@@ -84,14 +106,30 @@ function Tables({
       {rows.length === 0 ? (
         <Empty message={format === 'groups_playoffs' ? s.noGroups : s.empty} />
       ) : null}
-      {byGroup(rows).map(({ group, rows: own }) => (
+      {groups.length > 1 ? (
+        <Chips
+          label={s.groupFilter}
+          value={filtered.length > 0 ? chosen : everyGroup}
+          onChange={setChosen}
+          options={[
+            { value: everyGroup, label: s.allGroups },
+            ...groups.map(({ group }) => ({ value: group ?? '', label: s.group(group ?? '') })),
+          ]}
+        />
+      ) : null}
+      {rows.length > 0 ? (
+        <AppText variant="caption" muted>
+          {s.hint}
+        </AppText>
+      ) : null}
+      {shown.map(({ group, rows: own }) => (
         <Section key={group ?? ''} title={group ? s.group(group) : undefined}>
           <StandingsTable rows={own} modality={standings.modality} />
           {canEdit ? <Ties rows={own} division={division} busy={busy} save={save} /> : null}
         </Section>
       ))}
       {canEdit ? (
-        <Section title={s.criteriaTitle}>
+        <Disclosure title={s.criteriaTitle}>
           <Reorder
             busy={busy}
             items={standings.tiebreakers.map((key) => ({ key, label: s.criteria[key] }))}
@@ -100,7 +138,7 @@ function Tables({
           <AppText variant="caption" muted>
             {s.criteriaHelp}
           </AppText>
-        </Section>
+        </Disclosure>
       ) : null}
     </>
   );

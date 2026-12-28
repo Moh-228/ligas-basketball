@@ -34,7 +34,7 @@ Expo (última estable), React Native, TypeScript estricto, Expo Router. Supabase
 - Rutas en `src/app/`; lógica en `src/features` y `src/lib`.
 - Pruebas de base de datos con PGlite (no requieren Docker). Comandos de Supabase contra el proyecto real con `--remote`.
 - Eliminatorias: "todos contra todos" puede tenerlas (opcional); no se generan con partidos por jugar; si una corrección cambia una serie cuya siguiente ronda ya se jugó, se conserva lo jugado y la llave queda "Revisar".
-- Solo tema claro. Diseño en [MASTER.md](design-system/ligas-basketball/MASTER.md).
+- Tema oscuro en toda la app; la hoja digital tiene además un modo claro de alto contraste para el sol (2026-12-28, sustituye a "solo tema claro"). Rediseño en [docs/REDISENO.md](docs/REDISENO.md), por partes; manda [MASTER.md](design-system/ligas-basketball/MASTER.md).
 
 ## Pendientes
 - Sin confirmar en dispositivo: lector de pantalla, letra grande y tableta.
@@ -47,3 +47,6 @@ Expo (última estable), React Native, TypeScript estricto, Expo Router. Supabase
 
 ## Fase actual
 **Fase 7**, parte 1 (vista pública sin cuenta) terminada: el 2026-12-28 el usuario confirmó que funciona. Parte 2 (pulido) terminada: el 2026-12-28 el usuario confirmó que funciona en su Android físico con Expo Go (tiene iPhone y Android; no proponer emulador). Parte 3 (tiendas) preparada el 2026-12-28: falta probar en el teléfono, que el usuario compile y publique ([docs/tiendas/publicar.md](docs/tiendas/publicar.md)). Partes y verificación: [docs/FASE-7.md](docs/FASE-7.md). La vista pública vive solo dentro de la app.
+
+## Rediseño visual (rama `rediseno`)
+Plan en cinco partes aprobado el 2026-12-28; una a la vez, con pruebas, commit y pausa: (1) tokens, componentes base y tabla de posiciones; (2) navegación, inicio y listados (instalar `expo-blur`, ya autorizada); (3) partidos y hoja digital, con modo sol; (4) estadísticas, llaves y vista pública; (5) cuenta, formularios, estados vacíos, animaciones, icono y arranque. Parte 1 hecha el 2026-12-28: falta probarla en el teléfono.

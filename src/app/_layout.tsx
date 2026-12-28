@@ -1,11 +1,11 @@
-import { BebasNeue_400Regular } from '@expo-google-fonts/bebas-neue';
 import {
   SourceSans3_400Regular,
   SourceSans3_600SemiBold,
   SourceSans3_700Bold,
+  SourceSans3_800ExtraBold,
 } from '@expo-google-fonts/source-sans-3';
 import { useFonts } from 'expo-font';
-import { Stack, type ErrorBoundaryProps } from 'expo-router';
+import { DarkTheme, Stack, ThemeProvider, type ErrorBoundaryProps } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
 import { useEffect } from 'react';
@@ -17,13 +17,26 @@ import { colors, fonts } from '@/theme';
 
 void SplashScreen.preventAutoHideAsync();
 
+// What the navigators draw themselves, so no white shows between screens.
+const navigationTheme = {
+  ...DarkTheme,
+  colors: {
+    ...DarkTheme.colors,
+    primary: colors.primary,
+    background: colors.background,
+    card: colors.surface,
+    text: colors.text,
+    border: colors.divider,
+  },
+};
+
 function Navigator() {
   const { session, loading } = useSession();
   const [fontsLoaded, fontError] = useFonts({
-    BebasNeue_400Regular,
     SourceSans3_400Regular,
     SourceSans3_600SemiBold,
     SourceSans3_700Bold,
+    SourceSans3_800ExtraBold,
   });
   const ready = !loading && (fontsLoaded || Boolean(fontError));
   useAutoSync();
@@ -94,8 +107,10 @@ export function ErrorBoundary({ retry }: ErrorBoundaryProps) {
 export default function RootLayout() {
   return (
     <SessionProvider>
-      <StatusBar style="dark" />
-      <Navigator />
+      <ThemeProvider value={navigationTheme}>
+        <StatusBar style="light" />
+        <Navigator />
+      </ThemeProvider>
     </SessionProvider>
   );
 }

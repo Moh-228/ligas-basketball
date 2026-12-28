@@ -1,8 +1,18 @@
 // Shared building blocks. Every screen is made of these.
-import { ChevronRight, CircleAlert, CircleCheck, TriangleAlert } from 'lucide-react-native';
-import { useState, type ReactNode } from 'react';
+import { Stack } from 'expo-router';
 import {
+  ChevronDown,
+  ChevronRight,
+  ChevronUp,
+  CircleAlert,
+  CircleCheck,
+  TriangleAlert,
+} from 'lucide-react-native';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
+import {
+  AccessibilityInfo,
   ActivityIndicator,
+  Animated,
   KeyboardAvoidingView,
   Pressable,
   ScrollView,
@@ -15,7 +25,8 @@ import {
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { t } from '@/i18n/es';
-import { colors, radius, size, space, type } from '@/theme';
+import { motion, radius, size, space, type } from '@/theme';
+import { useColors } from '@/theme/context';
 
 type TextVariant = keyof typeof type;
 
@@ -25,6 +36,7 @@ export function AppText({
   style,
   ...props
 }: TextProps & { variant?: TextVariant; muted?: boolean }) {
+  const colors = useColors();
   const isHeader = variant === 'title' || variant === 'heading';
   return (
     <Text
@@ -35,15 +47,151 @@ export function AppText({
   );
 }
 
-export function Screen({ children }: { children: ReactNode }) {
+export function Screen({
+  title,
+  subtitle,
+  barTitle,
+  children,
+}: {
+  /** A large title that moves to the top bar once it scrolls away. */
+  title?: string;
+  subtitle?: string;
+  /** What the top bar says while the large title is in sight. */
+  barTitle?: string;
+  children: ReactNode;
+}) {
+  const colors = useColors();
+  const [collapsed, setCollapsed] = useState(false);
+  const headerHeight = useRef(0);
   return (
-    <SafeAreaView edges={['bottom', 'left', 'right']} style={styles.flex}>
+    <SafeAreaView
+      edges={['bottom', 'left', 'right']}
+      style={[styles.flex, { backgroundColor: colors.background }]}
+    >
+      {title ? <Stack.Screen options={{ title: collapsed ? title : (barTitle ?? '') }} /> : null}
       <KeyboardAvoidingView behavior="padding" style={styles.flex}>
-        <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={styles.content}>
+        <ScrollView
+          keyboardShouldPersistTaps="handled"
+          contentContainerStyle={styles.content}
+          scrollEventThrottle={16}
+          onScroll={
+            title
+              ? (event) =>
+                  setCollapsed(
+                    event.nativeEvent.contentOffset.y > headerHeight.current && headerHeight.current > 0,
+                  )
+              : undefined
+          }
+        >
+          {title ? (
+            <View onLayout={(event) => (headerHeight.current = event.nativeEvent.layout.height)}>
+              <AppText variant="title">{title}</AppText>
+              {subtitle ? <AppText muted>{subtitle}</AppText> : null}
+            </View>
+          ) : null}
           {children}
         </ScrollView>
       </KeyboardAvoidingView>
     </SafeAreaView>
+  );
+}
+
+export function Card({ children }: { children: ReactNode }) {
+  const colors = useColors();
+  return (
+    <View style={[styles.card, { backgroundColor: colors.surface, borderColor: colors.divider }]}>
+      {children}
+    </View>
+  );
+}
+
+/** A section that stays folded until asked for. */
+export function Disclosure({ title, children }: { title: string; children: ReactNode }) {
+  const colors = useColors();
+  const [open, setOpen] = useState(false);
+  const Icon = open ? ChevronUp : ChevronDown;
+  return (
+    <Card>
+      <Pressable
+        accessibilityRole="button"
+        accessibilityState={{ expanded: open }}
+        onPress={() => setOpen(!open)}
+        style={({ pressed }) => [styles.disclosure, pressed && { backgroundColor: colors.raised }]}
+      >
+        <AppText variant="label" style={styles.flex}>
+          {title}
+        </AppText>
+        <Icon size={size.icon} color={colors.textMuted} />
+      </Pressable>
+      {open ? <View style={styles.disclosed}>{children}</View> : null}
+    </Card>
+  );
+}
+
+/** One row of pill filters that scrolls sideways. */
+export function Chips<T extends string>({
+  label,
+  options,
+  value,
+  onChange,
+}: {
+  label: string;
+  options: { value: T; label: string }[];
+  value: T;
+  onChange: (value: T) => void;
+}) {
+  return (
+    <ScrollView
+      horizontal
+      showsHorizontalScrollIndicator={false}
+      contentContainerStyle={styles.chips}
+      accessibilityRole="radiogroup"
+      accessibilityLabel={label}
+    >
+      {options.map((option) => (
+        <Choice
+          key={option.value}
+          role="radio"
+          label={option.label}
+          selected={option.value === value}
+          onPress={() => onChange(option.value)}
+        />
+      ))}
+    </ScrollView>
+  );
+}
+
+/** A pill that is on or off. */
+function Choice({
+  role,
+  label,
+  selected,
+  onPress,
+}: {
+  role: 'radio' | 'checkbox';
+  label: string;
+  selected: boolean;
+  onPress: () => void;
+}) {
+  const colors = useColors();
+  return (
+    <Pressable
+      accessibilityRole={role}
+      accessibilityState={{ checked: selected }}
+      onPress={onPress}
+      style={({ pressed }) => [
+        styles.choice,
+        {
+          borderColor: selected ? colors.primary : colors.border,
+          backgroundColor: selected ? colors.primary : colors.surface,
+        },
+        pressed && styles.pressed,
+      ]}
+    >
+      <AppText variant="label" style={selected ? { color: colors.onPrimary } : null}>
+        {label}
+      </AppText>
+    </Pressable>
   );
 }
 
@@ -67,17 +215,26 @@ export function Button({
   kind?: 'primary' | 'secondary' | 'danger';
   busy?: boolean;
 }) {
-  const textColor = kind === 'secondary' ? colors.primary : colors.onPrimary;
+  const colors = useColors();
+  const look = {
+    primary: { fill: colors.primary, pressed: colors.primaryPressed, edge: colors.primary, ink: colors.onPrimary },
+    secondary: { fill: 'transparent', pressed: colors.raised, edge: colors.border, ink: colors.text },
+    danger: { fill: colors.error, pressed: colors.error, edge: colors.error, ink: colors.onError },
+  }[kind];
   return (
     <Pressable
       accessibilityRole="button"
       accessibilityState={{ busy, disabled: busy }}
       disabled={busy}
       onPress={onPress}
-      style={({ pressed }) => [styles.button, styles[kind], (pressed || busy) && styles.pressed]}
+      style={({ pressed }) => [
+        styles.button,
+        { backgroundColor: pressed ? look.pressed : look.fill, borderColor: look.edge },
+        (busy || (pressed && kind === 'danger')) && styles.pressed,
+      ]}
     >
-      {busy ? <ActivityIndicator color={textColor} /> : null}
-      <AppText variant="label" style={{ color: textColor, textAlign: 'center' }}>
+      {busy ? <ActivityIndicator color={look.ink} /> : null}
+      <AppText variant="label" style={{ color: look.ink, textAlign: 'center' }}>
         {label}
       </AppText>
     </Pressable>
@@ -113,6 +270,7 @@ export function Field({
   error,
   ...props
 }: TextInputProps & { label: string; help?: string; error?: string }) {
+  const colors = useColors();
   return (
     <View style={styles.field}>
       <AppText variant="label">{label}</AppText>
@@ -121,7 +279,11 @@ export function Field({
         accessibilityHint={error ?? help}
         placeholderTextColor={colors.textMuted}
         {...props}
-        style={[styles.input, error ? styles.inputError : null]}
+        style={[
+          styles.input,
+          { borderColor: colors.border, backgroundColor: colors.surface, color: colors.text },
+          error ? [styles.inputError, { borderColor: colors.error }] : null,
+        ]}
       />
       {help ? (
         <AppText variant="caption" muted>
@@ -148,26 +310,15 @@ export function ChoiceGroup<T extends string>({
     <View style={styles.field} accessibilityRole="radiogroup" accessibilityLabel={label}>
       <AppText variant="label">{label}</AppText>
       <View style={styles.choices}>
-        {options.map((option) => {
-          const selected = option.value === value;
-          return (
-            <Pressable
-              key={option.value}
-              accessibilityRole="radio"
-              accessibilityState={{ checked: selected }}
-              onPress={() => onChange(option.value)}
-              style={({ pressed }) => [
-                styles.choice,
-                selected && styles.choiceSelected,
-                pressed && styles.pressed,
-              ]}
-            >
-              <AppText variant="label" style={selected ? { color: colors.onPrimary } : null}>
-                {option.label}
-              </AppText>
-            </Pressable>
-          );
-        })}
+        {options.map((option) => (
+          <Choice
+            key={option.value}
+            role="radio"
+            label={option.label}
+            selected={option.value === value}
+            onPress={() => onChange(option.value)}
+          />
+        ))}
       </View>
     </View>
   );
@@ -192,10 +343,11 @@ export function CheckGroup({
         {options.map((option) => {
           const checked = values.includes(option.value);
           return (
-            <Pressable
+            <Choice
               key={option.value}
-              accessibilityRole="checkbox"
-              accessibilityState={{ checked }}
+              role="checkbox"
+              label={option.label}
+              selected={checked}
               onPress={() =>
                 onChange(
                   checked
@@ -203,16 +355,7 @@ export function CheckGroup({
                     : [...values, option.value],
                 )
               }
-              style={({ pressed }) => [
-                styles.choice,
-                checked && styles.choiceSelected,
-                pressed && styles.pressed,
-              ]}
-            >
-              <AppText variant="label" style={checked ? { color: colors.onPrimary } : null}>
-                {option.label}
-              </AppText>
-            </Pressable>
+            />
           );
         })}
       </View>
@@ -231,6 +374,8 @@ export function ListRow({
   onPress?: () => void;
   leading?: ReactNode;
 }) {
+  const colors = useColors();
+  const skin = { backgroundColor: colors.surface, borderColor: colors.divider };
   const content = (
     <>
       {leading}
@@ -246,27 +391,26 @@ export function ListRow({
     </>
   );
   // A row without action is plain content, so it is not announced as disabled.
-  if (!onPress) return <View style={styles.row}>{content}</View>;
+  if (!onPress) return <View style={[styles.row, skin]}>{content}</View>;
   return (
     <Pressable
       accessibilityRole="button"
       onPress={onPress}
-      style={({ pressed }) => [styles.row, pressed && styles.pressed]}
+      style={({ pressed }) => [styles.row, skin, pressed && { backgroundColor: colors.raised }]}
     >
       {content}
     </Pressable>
   );
 }
 
-const noticeStyles = {
-  error: { icon: CircleAlert, color: colors.error, fill: colors.surface },
-  warning: { icon: TriangleAlert, color: colors.onWarning, fill: colors.warningFill },
-  success: { icon: CircleCheck, color: colors.success, fill: colors.surface },
-};
+const noticeIcons = { error: CircleAlert, warning: TriangleAlert, success: CircleCheck };
 
-export function Notice({ kind, message }: { kind: keyof typeof noticeStyles; message?: string }) {
+export function Notice({ kind, message }: { kind: keyof typeof noticeIcons; message?: string }) {
+  const colors = useColors();
   if (!message) return null;
-  const { icon: Icon, color, fill } = noticeStyles[kind];
+  const Icon = noticeIcons[kind];
+  const color = kind === 'warning' ? colors.onWarning : colors[kind];
+  const fill = kind === 'warning' ? colors.warningFill : colors.surface;
   return (
     <View
       accessibilityRole="alert"
@@ -276,6 +420,39 @@ export function Notice({ kind, message }: { kind: keyof typeof noticeStyles; mes
       <Icon size={size.icon} color={color} />
       <AppText style={[styles.flex, { color }]}>{message}</AppText>
     </View>
+  );
+}
+
+/** Blocks in the shape of what is coming. They pulse unless motion is reduced. */
+export function Skeleton({ rows = 4 }: { rows?: number }) {
+  const colors = useColors();
+  const [opacity] = useState(() => new Animated.Value(1));
+  useEffect(() => {
+    let loop: Animated.CompositeAnimation | undefined;
+    let gone = false;
+    const step = (toValue: number) =>
+      Animated.timing(opacity, { toValue, duration: motion.pulse, useNativeDriver: true });
+    void AccessibilityInfo.isReduceMotionEnabled().then((reduced) => {
+      if (reduced || gone) return;
+      loop = Animated.loop(Animated.sequence([step(0.4), step(1)]));
+      loop.start();
+    });
+    return () => {
+      gone = true;
+      loop?.stop();
+    };
+  }, [opacity]);
+  return (
+    <Animated.View
+      accessible
+      accessibilityRole="progressbar"
+      accessibilityLabel={t.common.loading}
+      style={[styles.section, { opacity }]}
+    >
+      {Array.from({ length: rows }, (_, index) => (
+        <View key={index} style={[styles.bone, { backgroundColor: colors.raised }]} />
+      ))}
+    </Animated.View>
   );
 }
 
@@ -299,11 +476,7 @@ export function Loaded<T>({
           <Button kind="secondary" label={t.common.retry} onPress={reload} />
         </View>
       ) : null}
-      {data !== undefined ? (
-        children(data)
-      ) : error ? null : (
-        <ActivityIndicator size="large" color={colors.primary} accessibilityLabel={t.common.loading} />
-      )}
+      {data !== undefined ? children(data) : error ? null : <Skeleton />}
     </>
   );
 }
@@ -326,20 +499,29 @@ const styles = StyleSheet.create({
     alignSelf: 'center',
   },
   section: { gap: space.sm },
+  card: { borderWidth: 1, borderRadius: radius.card, overflow: 'hidden' },
+  disclosure: {
+    minHeight: size.row,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: space.md,
+    paddingHorizontal: space.lg,
+    paddingVertical: space.sm,
+  },
+  disclosed: { gap: space.sm, padding: space.md },
+  chips: { gap: space.sm },
+  bone: { height: size.row, borderRadius: radius.card },
   button: {
     minHeight: size.control,
-    borderRadius: radius.control,
-    borderWidth: 2,
-    paddingHorizontal: space.lg,
+    borderRadius: radius.pill,
+    borderWidth: 1,
+    paddingHorizontal: space.xl,
     paddingVertical: space.sm,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
     gap: space.sm,
   },
-  primary: { backgroundColor: colors.primary, borderColor: colors.primary },
-  secondary: { backgroundColor: colors.surface, borderColor: colors.primary },
-  danger: { backgroundColor: colors.error, borderColor: colors.error },
   pressed: { opacity: 0.7 },
   confirm: { gap: space.sm },
   field: { gap: space.xs },
@@ -347,25 +529,19 @@ const styles = StyleSheet.create({
     ...type.body,
     minHeight: size.control,
     borderWidth: 1,
-    borderColor: colors.border,
     borderRadius: radius.control,
-    backgroundColor: colors.surface,
-    color: colors.text,
     paddingHorizontal: space.md,
   },
-  inputError: { borderColor: colors.error, borderWidth: 2 },
+  inputError: { borderWidth: 2 },
   choices: { flexDirection: 'row', flexWrap: 'wrap', gap: space.sm },
   choice: {
     minHeight: size.touch,
     justifyContent: 'center',
     paddingHorizontal: space.lg,
     paddingVertical: space.sm,
-    borderRadius: radius.control,
+    borderRadius: radius.pill,
     borderWidth: 1,
-    borderColor: colors.border,
-    backgroundColor: colors.surface,
   },
-  choiceSelected: { backgroundColor: colors.primary, borderColor: colors.primary },
   row: {
     minHeight: size.row,
     flexDirection: 'row',
@@ -373,9 +549,7 @@ const styles = StyleSheet.create({
     gap: space.md,
     paddingHorizontal: space.lg,
     paddingVertical: space.sm,
-    backgroundColor: colors.surface,
     borderWidth: 1,
-    borderColor: colors.divider,
     borderRadius: radius.card,
   },
   notice: {
