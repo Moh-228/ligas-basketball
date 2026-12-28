@@ -61,7 +61,8 @@ function Navigator() {
       <Stack.Protected guard={!session}>
         <Stack.Screen name="sign-in" options={{ headerShown: false }} />
       </Stack.Protected>
-      <Stack.Protected guard={Boolean(session)}>
+      {/* Without redirectTo the router opens the first free file by name, which is privacy. */}
+      <Stack.Protected guard={Boolean(session)} redirectTo={{ name: 'sign-in' }}>
         <Stack.Screen name="(tabs)" options={{ headerShown: false, title: t.common.back }} />
         <Stack.Screen name="create-league" options={{ title: t.leagues.create }} />
         <Stack.Screen name="join" options={{ title: t.leagues.join }} />
@@ -85,7 +86,7 @@ function Navigator() {
         <Stack.Screen name="match/[id]" options={{ title: t.matches.one }} />
         <Stack.Screen name="sheet/[id]" options={{ title: t.sheet.title }} />
       </Stack.Protected>
-      {/* Open to everyone, after the others so it is never the first screen. */}
+      {/* Open to everyone. */}
       <Stack.Screen name="privacy" options={{ title: t.privacy.title }} />
       <Stack.Screen name="view/index" options={{ title: t.view.title }} />
       <Stack.Screen name="view/[slug]/index" options={{ title: '' }} />
