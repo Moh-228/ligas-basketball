@@ -1,4 +1,4 @@
-import { useLocalSearchParams } from 'expo-router';
+import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { Reorder } from '@/components/Reorder';
 import { StandingsTable } from '@/components/StandingsTable';
@@ -104,7 +104,13 @@ function Tables({
         <Notice kind="warning" message={s.excluded(standings.excluded_matches)} />
       ) : null}
       {rows.length === 0 ? (
-        <Empty message={format === 'groups_playoffs' ? s.noGroups : s.empty} />
+        <Empty
+          message={format === 'groups_playoffs' ? s.noGroups : s.empty}
+          action={{
+            label: t.common.goToSchedule,
+            onPress: () => router.push(`/schedule/${division}`),
+          }}
+        />
       ) : null}
       {groups.length > 1 ? (
         <Chips

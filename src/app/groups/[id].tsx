@@ -1,6 +1,7 @@
 import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { Button, Card, ChoiceGroup, Loaded, Notice, Screen, Section } from '@/components/ui';
+import { useToast } from '@/components/Toast';
 import {
   getDivision,
   getLeague,
@@ -51,6 +52,7 @@ function Form({ division, league, teams, groupTeams, matches }: Data & { divisio
   );
   const [problem, setProblem] = useState<string>();
   const { run, busy, error } = useAction();
+  const toast = useToast();
 
   if (league.role !== 'organizer' || !league.writable) {
     return <Notice kind="warning" message={t.common.readOnly} />;
@@ -82,6 +84,7 @@ function Form({ division, league, teams, groupTeams, matches }: Data & { divisio
     setProblem(undefined);
     void run(async () => {
       await saveGroups(division, groups);
+      toast(t.common.saved);
       router.back();
     });
   };

@@ -11,6 +11,7 @@ import { StatusBar } from 'expo-status-bar';
 import { useEffect } from 'react';
 import { StyleSheet } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
+import { ToastProvider } from '@/components/Toast';
 import { AppText, Button, Screen } from '@/components/ui';
 import { t } from '@/i18n/es';
 import { useAutoSync } from '@/lib/offline';
@@ -113,7 +114,9 @@ export default function RootLayout() {
       <SessionProvider>
         <ThemeProvider value={navigationTheme}>
           <StatusBar style="light" />
-          <Navigator />
+          <ToastProvider>
+            <Navigator />
+          </ToastProvider>
         </ThemeProvider>
       </SessionProvider>
     </GestureHandlerRootView>

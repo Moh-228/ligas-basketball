@@ -13,6 +13,7 @@ import {
   Screen,
   Section,
 } from '@/components/ui';
+import { useToast } from '@/components/Toast';
 import { Panel } from '@/components/Panel';
 import {
   createDivision,
@@ -93,6 +94,7 @@ function NewDivision({
   const [format, setFormat] = useState<DivisionFormat>('round_robin');
   const { run, busy, error } = useAction();
   const selected = category ?? categories[0]?.id;
+  const toast = useToast();
   const [open, setOpen] = useState(false);
   const trigger = <Button label={t.competition.addDivision} onPress={() => setOpen(true)} />;
   const panel = { visible: open, title: t.competition.addDivision, onClose: () => setOpen(false) };
@@ -146,6 +148,7 @@ function NewDivision({
             await createDivision(competition, selected, branch, format);
             await onCreated();
             setOpen(false);
+            toast(t.common.created);
           })
         }
       />
@@ -164,8 +167,8 @@ function Rules({ competition }: { competition: Competition }) {
     forfeit: String(rules.forfeit_score[0]),
   });
   const [submitted, setSubmitted] = useState(false);
-  const [saved, setSaved] = useState(false);
   const { run, busy, error } = useAction();
+  const toast = useToast();
 
   const field = (key: keyof typeof values, label: string) => (
     <Field
@@ -173,10 +176,7 @@ function Rules({ competition }: { competition: Competition }) {
       value={values[key]}
       keyboardType="number-pad"
       maxLength={3}
-      onChangeText={(value) => {
-        setValues({ ...values, [key]: value });
-        setSaved(false);
-      }}
+      onChangeText={(value) => setValues({ ...values, [key]: value })}
       error={submitted && !isPositiveInteger(values[key]) ? t.competition.invalidNumber : undefined}
     />
   );
@@ -192,7 +192,7 @@ function Rules({ competition }: { competition: Competition }) {
         [full ? 'personal_foul_limit' : 'target_score']: Number(values.limit),
         forfeit_score: [Number(values.forfeit), 0],
       });
-      setSaved(true);
+      toast(t.common.saved);
     });
   };
 
@@ -203,7 +203,6 @@ function Rules({ competition }: { competition: Competition }) {
       {field('limit', full ? t.competition.foulLimit : t.competition.targetScore)}
       {field('forfeit', t.competition.forfeitScore)}
       <Notice kind="error" message={error} />
-      {saved ? <Notice kind="success" message={t.common.saved} /> : null}
       <Button kind="secondary" label={t.common.save} busy={busy} onPress={save} />
     </Disclosure>
   );

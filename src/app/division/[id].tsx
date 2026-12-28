@@ -13,6 +13,7 @@ import {
   Screen,
   Section,
 } from '@/components/ui';
+import { useToast } from '@/components/Toast';
 import { Panel } from '@/components/Panel';
 import { Tile, Tiles } from '@/components/Tiles';
 import {
@@ -40,6 +41,7 @@ export default function DivisionScreen() {
   const [invalid, setInvalid] = useState<string>();
   const { run, busy, error } = useAction();
   const [adding, setAdding] = useState(false);
+  const toast = useToast();
   const data = query.data;
 
   return (
@@ -63,6 +65,7 @@ export default function DivisionScreen() {
               setName('');
               setAdding(false);
               await query.reload();
+              toast(t.common.added(name.trim()));
             });
           };
           return (

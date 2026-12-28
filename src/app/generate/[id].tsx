@@ -14,6 +14,7 @@ import {
   Screen,
   Section,
 } from '@/components/ui';
+import { useToast } from '@/components/Toast';
 import {
   getDivision,
   getLeague,
@@ -93,6 +94,7 @@ function Form({ division, league, teams, groups, venues, matches }: Data) {
   const [preview, setPreview] = useState<PlannedMatch[]>();
   const [problem, setProblem] = useState<string>();
   const { run, busy, error } = useAction();
+  const toast = useToast();
 
   if (league.role !== 'organizer' || !league.writable) {
     return <Notice kind="warning" message={t.common.readOnly} />;
@@ -165,6 +167,7 @@ function Form({ division, league, teams, groups, venues, matches }: Data) {
   const save = () =>
     void run(async () => {
       await saveSchedule(division.id, preview!, replace);
+      toast(t.common.saved);
       router.back();
     });
 

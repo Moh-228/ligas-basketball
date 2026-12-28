@@ -18,6 +18,7 @@ import {
   Screen,
   Section,
 } from '@/components/ui';
+import { useToast } from '@/components/Toast';
 import {
   cancelForfeit,
   deleteMatch,
@@ -160,7 +161,7 @@ function EditForm({
   const [venue, setVenue] = useState(match?.venue_id ?? none);
   const [scorer, setScorer] = useState(match?.scorer_user_id ?? none);
   const [problem, setProblem] = useState<string>();
-  const [saved, setSaved] = useState(false);
+  const toast = useToast();
   const { run, busy, error } = useAction();
 
   const teamOptions = teams.map((team) => ({ value: team.id, label: team.name }));
@@ -182,7 +183,6 @@ function EditForm({
 
   const edit = <T,>(set: (value: T) => void) => (value: T) => {
     set(value);
-    setSaved(false);
   };
 
   const save = () => {
@@ -202,8 +202,8 @@ function EditForm({
         time,
         scorer: scorer === none ? null : scorer,
       });
-      if (match) setSaved(true);
-      else router.back();
+      toast(t.common.saved);
+      if (!match) router.back();
     });
   };
 
@@ -279,7 +279,6 @@ function EditForm({
       ))}
       <Notice kind="warning" message={problem} />
       <Notice kind="error" message={error} />
-      {saved ? <Notice kind="success" message={t.common.saved} /> : null}
       <Button
         kind={match ? 'secondary' : 'primary'}
         label={t.common.save}

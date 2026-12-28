@@ -581,16 +581,41 @@ export function Loaded<T>({
           <Button kind="secondary" label={t.common.retry} onPress={reload} />
         </View>
       ) : null}
-      {data !== undefined ? children(data) : error ? null : <Skeleton />}
+      {data !== undefined ? <FadeIn>{children(data)}</FadeIn> : error ? null : <Skeleton />}
     </>
   );
 }
 
-export function Empty({ message }: { message: string }) {
+/** What just loaded appears softly. With "reduce motion" it is simply there. */
+function FadeIn({ children }: { children: ReactNode }) {
+  const [opacity] = useState(() => new Animated.Value(0));
+  useEffect(() => {
+    void AccessibilityInfo.isReduceMotionEnabled().then((reduced) =>
+      Animated.timing(opacity, {
+        toValue: 1,
+        duration: reduced ? 0 : motion.base,
+        useNativeDriver: true,
+      }).start(),
+    );
+  }, [opacity]);
+  return <Animated.View style={[styles.loaded, { opacity }]}>{children}</Animated.View>;
+}
+
+export function Empty({
+  message,
+  action,
+}: {
+  message: string;
+  /** The way out, when the screen offers no other button for it. */
+  action?: { label: string; onPress: () => void };
+}) {
   return (
-    <AppText muted style={styles.empty}>
-      {message}
-    </AppText>
+    <View style={styles.section}>
+      <AppText muted style={styles.empty}>
+        {message}
+      </AppText>
+      {action ? <Button kind="secondary" {...action} /> : null}
+    </View>
   );
 }
 
@@ -604,6 +629,7 @@ const styles = StyleSheet.create({
     alignSelf: 'center',
   },
   section: { gap: space.sm },
+  loaded: { gap: space.xl },
   card: { borderWidth: 1, borderRadius: radius.card, overflow: 'hidden' },
   disclosure: {
     minHeight: size.row,

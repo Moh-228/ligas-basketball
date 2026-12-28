@@ -4,8 +4,10 @@ import { writeFileSync } from 'node:fs';
 import { deflateSync } from 'node:zlib';
 
 type Color = [number, number, number, number];
-const primary: Color = [0x1e, 0x3a, 0x8a, 255];
-const accent: Color = [0xc2, 0x41, 0x0c, 255];
+// The app's dark theme (src/theme).
+const background: Color = [0x0e, 0x0f, 0x12, 255];
+const orange: Color = [0xf9, 0x73, 0x16, 255];
+const light: Color = [0xf4, 0xf4, 0xf5, 255];
 const white: Color = [255, 255, 255, 255];
 const clear: Color = [0, 0, 0, 0];
 
@@ -108,7 +110,7 @@ function png(raw: Buffer, opaque: boolean) {
   ]);
 }
 
-const full = { background: primary, bars: white, ball: accent, seam: white, scale: 1 };
+const full = { background, bars: light, ball: orange, seam: background, scale: 1 };
 draw('icon.png', full);
 draw('adaptive-foreground.png', { ...full, background: clear, scale: 0.72 });
 // Android tints this one, so only its shape counts.

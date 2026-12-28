@@ -1,4 +1,4 @@
-import { useLocalSearchParams } from 'expo-router';
+import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { LeaderList } from '@/components/LeaderList';
 import { AppText, Chips, Empty, Loaded, Screen } from '@/components/ui';
@@ -27,12 +27,12 @@ export default function LeadersScreen() {
       barTitle={s.leaders}
       onRefresh={query.reload}
     >
-      <Loaded {...query}>{({ stats }) => <Leaders stats={stats} />}</Loaded>
+      <Loaded {...query}>{({ stats }) => <Leaders id={id} stats={stats} />}</Loaded>
     </Screen>
   );
 }
 
-function Leaders({ stats }: { stats: DivisionStats }) {
+function Leaders({ id, stats }: { id: string; stats: DivisionStats }) {
   const [category, setCategory] = useState<LeaderCategory>('points_average');
   const categories: LeaderCategory[] =
     stats.modality === '5x5'
@@ -54,7 +54,12 @@ function Leaders({ stats }: { stats: DivisionStats }) {
           {s.averageRule}
         </AppText>
       ) : null}
-      {rows.length === 0 ? <Empty message={s.noLeaders} /> : null}
+      {rows.length === 0 ? (
+        <Empty
+          message={s.noLeaders}
+          action={{ label: t.common.goToSchedule, onPress: () => router.push(`/schedule/${id}`) }}
+        />
+      ) : null}
       <LeaderList
         rows={rows.map((leader) => {
           const player = players.get(leader.player_id);

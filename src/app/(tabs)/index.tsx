@@ -66,7 +66,15 @@ export default function MyMatches() {
           return (
             <>
               <Notice kind="warning" message={offline ? t.offline.noConnection : undefined} />
-              {matches.length === 0 ? <Empty message={t.matches.empty} /> : null}
+              {matches.length === 0 ? (
+                <Empty
+                  message={t.matches.empty}
+                  action={{
+                    label: t.common.goToLeagues,
+                    onPress: () => router.navigate('/leagues'),
+                  }}
+                />
+              ) : null}
               {open.length > 0 && done.length > 0 ? (
                 <Chips
                   label={t.matches.show}

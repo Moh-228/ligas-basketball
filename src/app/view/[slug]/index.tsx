@@ -52,7 +52,10 @@ export default function PublicLeague() {
               />
             </>
           ) : (
-            <Empty message={t.view.notFound} />
+            <Empty
+              message={t.view.notFound}
+              action={{ label: t.common.otherLeague, onPress: () => router.replace('/view') }}
+            />
           )
         }
       </Loaded>

@@ -2,6 +2,7 @@ import { useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { Panel } from '@/components/Panel';
 import { Button, Empty, Field, ListRow, Loaded, Notice, Screen, Section } from '@/components/ui';
+import { useToast } from '@/components/Toast';
 import { createCategory, getLeague, listCategories } from '@/features/api';
 import { t } from '@/i18n/es';
 import { useAction, useLoad } from '@/lib/hooks';
@@ -20,6 +21,7 @@ export default function Categories() {
   const [invalid, setInvalid] = useState<string>();
   const { run, busy, error } = useAction();
   const [adding, setAdding] = useState(false);
+  const toast = useToast();
 
   const submit = () => {
     if (!name.trim()) return setInvalid(t.categories.invalid);
@@ -29,6 +31,7 @@ export default function Categories() {
       setName('');
       setAdding(false);
       await query.reload();
+      toast(t.common.added(name.trim()));
     });
   };
 

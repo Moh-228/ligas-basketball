@@ -12,6 +12,7 @@ import {
   Screen,
   Section,
 } from '@/components/ui';
+import { useToast } from '@/components/Toast';
 import { acceptInvitation, myInvitations, myLeagues } from '@/features/api';
 import { t } from '@/i18n/es';
 import { useAction, useLoad } from '@/lib/hooks';
@@ -27,6 +28,7 @@ export default function Leagues() {
     'leagues',
   );
   const { run, busy, error } = useAction();
+  const toast = useToast();
   // Accepting is the main action while there is something to accept.
   const invited = (query.data?.invitations.length ?? 0) > 0;
   return (
@@ -51,6 +53,7 @@ export default function Leagues() {
                         void run(async () => {
                           await acceptInvitation(invitation.invitation_id);
                           await query.reload();
+                          toast(t.common.added(invitation.league_name));
                         })
                       }
                     />

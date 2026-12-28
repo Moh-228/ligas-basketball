@@ -13,6 +13,7 @@ import {
   Screen,
   Section,
 } from '@/components/ui';
+import { useToast } from '@/components/Toast';
 import { createVenue, deleteVenue, getLeague, listVenues } from '@/features/api';
 import { t } from '@/i18n/es';
 import { useAction, useLoad } from '@/lib/hooks';
@@ -27,6 +28,7 @@ export default function Venues() {
   const [invalid, setInvalid] = useState<string>();
   const { run, busy, error } = useAction();
   const [adding, setAdding] = useState(false);
+  const toast = useToast();
 
   return (
     <Screen onRefresh={query.reload}>
@@ -41,6 +43,7 @@ export default function Venues() {
               setName('');
               setAdding(false);
               await query.reload();
+              toast(t.common.added(name.trim()));
             });
           };
           return (

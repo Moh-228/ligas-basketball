@@ -1,6 +1,7 @@
 import { router } from 'expo-router';
 import { useState } from 'react';
-import { AppText, Button, Field, Notice, Screen } from '@/components/ui';
+import { useToast } from '@/components/Toast';
+import { AppText, Button, Card, Field, Notice, Screen } from '@/components/ui';
 import { createLeague } from '@/features/api';
 import { t } from '@/i18n/es';
 import { useAction } from '@/lib/hooks';
@@ -12,6 +13,7 @@ export default function CreateLeague() {
   const [customSlug, setCustomSlug] = useState<string>();
   const [submitted, setSubmitted] = useState(false);
   const { run, busy, error } = useAction();
+  const toast = useToast();
   const slug = customSlug ?? slugify(name);
 
   const submit = () => {
@@ -19,6 +21,7 @@ export default function CreateLeague() {
     if (!name.trim() || !isSlug(slug)) return;
     void run(async () => {
       const id = await createLeague(name, slug);
+      toast(t.common.created);
       router.replace(`/league/${id}`);
     });
   };
@@ -26,6 +29,7 @@ export default function CreateLeague() {
   return (
     <Screen>
       <AppText muted>{t.leagues.trialNote}</AppText>
+      <Card padded>
       <Field
         label={t.leagues.name}
         value={name}
@@ -43,6 +47,7 @@ export default function CreateLeague() {
         help={t.leagues.slugHelp}
         error={submitted && !isSlug(slug) ? t.leagues.invalidSlug : undefined}
       />
+      </Card>
       <Notice kind="error" message={error} />
       <Button label={t.leagues.create} busy={busy} onPress={submit} />
     </Screen>

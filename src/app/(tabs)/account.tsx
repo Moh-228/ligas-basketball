@@ -3,6 +3,7 @@ import { useState } from 'react';
 import {
   AppText,
   Button,
+  Card,
   ConfirmButton,
   Field,
   Loaded,
@@ -10,6 +11,7 @@ import {
   Screen,
   Section,
 } from '@/components/ui';
+import { useToast } from '@/components/Toast';
 import {
   deleteAccount,
   deletionPreview,
@@ -27,7 +29,7 @@ import { supabase } from '@/lib/supabase';
 export default function Account() {
   const userId = useSession().session?.user.id ?? '';
   const [name, setName] = useState<string>();
-  const [saved, setSaved] = useState(false);
+  const toast = useToast();
   const [deleting, setDeleting] = useState(false);
   const profile = useLoad(() => getDisplayName(userId), userId);
   const preview = useLoad(async () => {
@@ -48,28 +50,24 @@ export default function Account() {
     <Screen title={t.account.title} tabbed>
       <Loaded {...profile}>
         {(current) => (
-          <Section>
+          <Card padded>
             <Field
               label={t.account.displayName}
               value={name ?? current}
-              onChangeText={(value) => {
-                setName(value);
-                setSaved(false);
-              }}
+              onChangeText={setName}
               maxLength={60}
             />
-            {saved ? <Notice kind="success" message={t.common.saved} /> : null}
             <Button
               label={t.common.save}
               busy={busy}
               onPress={() =>
                 void run(async () => {
                   await setDisplayName(userId, (name ?? current).trim());
-                  setSaved(true);
+                  toast(t.common.saved);
                 })
               }
             />
-          </Section>
+          </Card>
         )}
       </Loaded>
       {unsent ? (
@@ -112,6 +110,7 @@ export default function Account() {
                             void run(async () => {
                               await transferLeague(league.organization_id, member.user_id);
                               await preview.reload();
+                              toast(t.common.saved);
                             })
                           }
                         />

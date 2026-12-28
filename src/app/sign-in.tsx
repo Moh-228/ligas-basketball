@@ -1,6 +1,6 @@
 import { router } from 'expo-router';
 import { useState } from 'react';
-import { AppText, Button, Field, Notice, Screen, Section } from '@/components/ui';
+import { AppText, Button, Card, Field, Notice, Screen, Section } from '@/components/ui';
 import { t } from '@/i18n/es';
 import { useAction } from '@/lib/hooks';
 import { isConfigured, supabase } from '@/lib/supabase';
@@ -45,7 +45,7 @@ export default function SignIn() {
           <AppText muted>{t.auth.subtitle}</AppText>
         </Section>
         {isConfigured ? null : <Notice kind="warning" message={t.common.notConfigured} />}
-        <Section>
+        <Card padded>
           {sent ? (
             <>
               <AppText muted>{email.trim()}</AppText>
@@ -88,7 +88,7 @@ export default function SignIn() {
               <Button label={t.auth.sendCode} busy={busy} onPress={sendCode} />
             </>
           )}
-        </Section>
+        </Card>
         <Button kind="secondary" label={t.view.title} onPress={() => router.push('/view')} />
         <Button kind="secondary" label={t.privacy.title} onPress={() => router.push('/privacy')} />
       </Screen>

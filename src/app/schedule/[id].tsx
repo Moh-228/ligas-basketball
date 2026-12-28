@@ -13,6 +13,7 @@ import {
   Screen,
   Section,
 } from '@/components/ui';
+import { useToast } from '@/components/Toast';
 import { getDivision, getLeague, listMatches, moveRound } from '@/features/api';
 import { t } from '@/i18n/es';
 import { useAction, useLoad } from '@/lib/hooks';
@@ -128,6 +129,7 @@ function MoveRound({
   const [open, setOpen] = useState(false);
   const [date, setDate] = useState<string | null>(null);
   const { run, busy, error } = useAction();
+  const toast = useToast();
   const label = `${t.schedule.move} ${round}`;
 
   return (
@@ -146,6 +148,7 @@ function MoveRound({
           onPress={() =>
             void run(async () => {
               await moveRound(division, round, date);
+              toast(t.common.saved);
               setOpen(false);
               await onMoved();
             })

@@ -1,6 +1,6 @@
 import { router } from 'expo-router';
 import { useState } from 'react';
-import { Button, Field, Notice, Screen } from '@/components/ui';
+import { Button, Card, Field, Notice, Screen } from '@/components/ui';
 import { acceptCode } from '@/features/api';
 import { t } from '@/i18n/es';
 import { useAction } from '@/lib/hooks';
@@ -21,6 +21,7 @@ export default function Join() {
 
   return (
     <Screen>
+      <Card padded>
       <Field
         label={t.leagues.code}
         value={code}
@@ -31,6 +32,7 @@ export default function Join() {
         error={invalid}
         onSubmitEditing={submit}
       />
+      </Card>
       <Notice kind="error" message={error} />
       <Button label={t.leagues.join} busy={busy} onPress={submit} />
     </Screen>
