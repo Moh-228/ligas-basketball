@@ -1,9 +1,10 @@
-import { router, Stack, useLocalSearchParams } from 'expo-router';
+import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import {
   AppText,
   Button,
   ChoiceGroup,
+  Disclosure,
   Empty,
   Field,
   ListRow,
@@ -12,6 +13,7 @@ import {
   Screen,
   Section,
 } from '@/components/ui';
+import { Panel } from '@/components/Panel';
 import {
   createDivision,
   getCompetition,
@@ -41,14 +43,12 @@ export default function CompetitionScreen() {
   }, id);
 
   return (
-    <Screen>
+    <Screen title={query.data?.competition.name} onRefresh={query.reload}>
       <Loaded {...query}>
         {({ competition, league, divisions, categories }) => {
           const canEdit = league.role === 'organizer' && league.writable;
           return (
             <>
-              <Stack.Screen options={{ title: competition.name }} />
-              <AppText variant="title">{competition.name}</AppText>
               {league.writable ? null : <Notice kind="warning" message={t.common.readOnly} />}
               <Section title={t.competition.divisions}>
                 {divisions.length === 0 ? <Empty message={t.competition.noDivisions} /> : null}
@@ -93,21 +93,32 @@ function NewDivision({
   const [format, setFormat] = useState<DivisionFormat>('round_robin');
   const { run, busy, error } = useAction();
   const selected = category ?? categories[0]?.id;
+  const [open, setOpen] = useState(false);
+  const trigger = <Button label={t.competition.addDivision} onPress={() => setOpen(true)} />;
+  const panel = { visible: open, title: t.competition.addDivision, onClose: () => setOpen(false) };
 
   if (!selected) {
     return (
-      <Section title={t.competition.addDivision}>
-        <AppText>{t.competition.needCategory}</AppText>
-        <Button
-          label={t.league.categories}
-          onPress={() => router.push(`/league/${competition.organization_id}/categories`)}
-        />
-      </Section>
+      <>
+        {trigger}
+        <Panel {...panel}>
+          <AppText>{t.competition.needCategory}</AppText>
+          <Button
+            label={t.league.categories}
+            onPress={() => {
+              setOpen(false);
+              router.push(`/league/${competition.organization_id}/categories`);
+            }}
+          />
+        </Panel>
+      </>
     );
   }
 
   return (
-    <Section title={t.competition.addDivision}>
+    <>
+      {trigger}
+      <Panel {...panel}>
       <ChoiceGroup
         label={t.competition.category}
         value={selected}
@@ -134,10 +145,12 @@ function NewDivision({
           void run(async () => {
             await createDivision(competition, selected, branch, format);
             await onCreated();
+            setOpen(false);
           })
         }
       />
-    </Section>
+      </Panel>
+    </>
   );
 }
 
@@ -184,7 +197,7 @@ function Rules({ competition }: { competition: Competition }) {
   };
 
   return (
-    <Section title={t.competition.rules}>
+    <Disclosure title={t.competition.rules}>
       {field('periods', t.competition.periods)}
       {field('period_minutes', t.competition.periodMinutes)}
       {field('limit', full ? t.competition.foulLimit : t.competition.targetScore)}
@@ -192,6 +205,6 @@ function Rules({ competition }: { competition: Competition }) {
       <Notice kind="error" message={error} />
       {saved ? <Notice kind="success" message={t.common.saved} /> : null}
       <Button kind="secondary" label={t.common.save} busy={busy} onPress={save} />
-    </Section>
+    </Disclosure>
   );
 }

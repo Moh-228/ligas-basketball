@@ -1,14 +1,15 @@
 import { Image } from 'expo-image';
 import * as ImagePicker from 'expo-image-picker';
 import { useLocalSearchParams } from 'expo-router';
-import { User } from 'lucide-react-native';
-import { useState } from 'react';
+import { User, UserMinus } from 'lucide-react-native';
+import { Fragment, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
+import { Panel } from '@/components/Panel';
 import { PlayerStatsList } from '@/components/PlayerStatsList';
+import { RemovableRow } from '@/components/RemovableRow';
 import {
   AppText,
   Button,
-  ConfirmButton,
   Empty,
   Field,
   ListRow,
@@ -70,13 +71,16 @@ export default function TeamScreen() {
     });
 
   return (
-    <Screen>
+    <Screen
+      title={query.data?.team.name}
+      barTitle={t.players.title}
+      onRefresh={query.reload}
+    >
       <Loaded {...query}>
         {({ team, league, roster, players, stats, urls }) => {
           const canEdit = league.role === 'organizer' && league.writable;
           return (
             <>
-              <AppText variant="title">{team.name}</AppText>
               {league.writable ? null : <Notice kind="warning" message={t.common.readOnly} />}
               <Notice kind="error" message={error} />
               <Section>
@@ -84,55 +88,54 @@ export default function TeamScreen() {
                 {roster.map((entry) => {
                   const url = urls[entry.players.photo_path ?? ''];
                   const name = fullName(entry.players);
+                  const row = {
+                    title: name,
+                    subtitle: `${t.players.number} ${entry.jersey_number}`,
+                    leading: url ? (
+                      <Image
+                        source={{ uri: url }}
+                        style={styles.avatar}
+                        accessibilityLabel={t.players.photoOf(name)}
+                      />
+                    ) : (
+                      <View style={styles.avatar}>
+                        <User size={size.icon} color={colors.textMuted} />
+                      </View>
+                    ),
+                  };
+                  if (!canEdit) return <ListRow key={entry.id} {...row} />;
                   return (
-                    <Section key={entry.id}>
-                      <ListRow
-                        title={name}
-                        subtitle={`${t.players.number} ${entry.jersey_number}`}
-                        leading={
-                          url ? (
-                            <Image
-                              source={{ uri: url }}
-                              style={styles.avatar}
-                              accessibilityLabel={t.players.photoOf(name)}
-                            />
-                          ) : (
-                            <View style={styles.avatar}>
-                              <User size={size.icon} color={colors.textMuted} />
-                            </View>
-                          )
-                        }
-                        onPress={
-                          canEdit
-                            ? () => setOpen(open === entry.id ? undefined : entry.id)
-                            : undefined
+                    <Fragment key={entry.id}>
+                      <RemovableRow
+                        {...row}
+                        onPress={() => setOpen(entry.id)}
+                        icon={UserMinus}
+                        action={`${t.players.remove}: ${name}`}
+                        warning={t.players.removeWarning}
+                        busy={busy}
+                        onRemove={() =>
+                          void run(async () => {
+                            await removeFromTeam(entry.id);
+                            await query.reload();
+                          })
                         }
                       />
-                      {open === entry.id && canEdit ? (
-                        <Section>
-                          <Button
-                            kind="secondary"
-                            label={t.players.photo}
-                            busy={busy}
-                            onPress={() => choosePhoto(team.organization_id, entry)}
-                          />
-                          <AppText variant="caption" muted>
-                            {t.players.photoNote}
-                          </AppText>
-                          <ConfirmButton
-                            label={t.players.remove}
-                            warning={t.players.removeWarning}
-                            busy={busy}
-                            onConfirm={() =>
-                              void run(async () => {
-                                await removeFromTeam(entry.id);
-                                await query.reload();
-                              })
-                            }
-                          />
-                        </Section>
-                      ) : null}
-                    </Section>
+                      <Panel
+                        visible={open === entry.id}
+                        title={name}
+                        onClose={() => setOpen(undefined)}
+                      >
+                        <Notice kind="error" message={error} />
+                        <Button
+                          label={t.players.photo}
+                          busy={busy}
+                          onPress={() => choosePhoto(team.organization_id, entry)}
+                        />
+                        <AppText variant="caption" muted>
+                          {t.players.photoNote}
+                        </AppText>
+                      </Panel>
+                    </Fragment>
                   );
                 })}
               </Section>
@@ -171,6 +174,8 @@ function AddPlayer({
   const [lastName, setLastName] = useState('');
   const [search, setSearch] = useState('');
   const [invalid, setInvalid] = useState<{ number?: string; name?: string }>({});
+  const [open, setOpen] = useState(false);
+  const [added, setAdded] = useState<string>();
   const { run, busy, error } = useAction();
   const term = search.trim().toLowerCase();
   const matches = term
@@ -183,19 +188,32 @@ function AddPlayer({
       name: existing || firstName.trim() ? undefined : t.players.invalidName,
     };
     setInvalid(problems);
+    setAdded(undefined);
     if (problems.number || problems.name) return;
+    const chosen = available.find((p) => p.id === existing);
+    const name = chosen ? fullName(chosen) : `${firstName} ${lastName}`.trim();
     void run(async () => {
       await addPlayer(teamId, number, existing ? { existing } : { firstName, lastName });
       setNumber('');
       setFirstName('');
       setLastName('');
       setSearch('');
+      // The panel stays open for the next one.
+      setAdded(name);
       await onAdded();
     });
   };
 
   return (
-    <Section title={t.players.add}>
+    <>
+      <Button
+        label={t.players.add}
+        onPress={() => {
+          setAdded(undefined);
+          setOpen(true);
+        }}
+      />
+      <Panel visible={open} title={t.players.add} onClose={() => setOpen(false)}>
       <Field
         label={t.players.number}
         value={number}
@@ -213,6 +231,7 @@ function AddPlayer({
       />
       <Field label={t.players.lastName} value={lastName} onChangeText={setLastName} maxLength={60} />
       <Notice kind="error" message={error} />
+      <Notice kind="success" message={added ? t.players.added(added) : undefined} />
       <Button label={t.players.add} busy={busy} onPress={() => submit()} />
       {available.length > 0 ? (
         <>
@@ -223,7 +242,8 @@ function AddPlayer({
           ))}
         </>
       ) : null}
-    </Section>
+      </Panel>
+    </>
   );
 }
 

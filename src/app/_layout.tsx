@@ -9,6 +9,8 @@ import { DarkTheme, Stack, ThemeProvider, type ErrorBoundaryProps } from 'expo-r
 import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
 import { useEffect } from 'react';
+import { StyleSheet } from 'react-native';
+import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { AppText, Button, Screen } from '@/components/ui';
 import { t } from '@/i18n/es';
 import { useAutoSync } from '@/lib/offline';
@@ -106,11 +108,15 @@ export function ErrorBoundary({ retry }: ErrorBoundaryProps) {
 
 export default function RootLayout() {
   return (
-    <SessionProvider>
-      <ThemeProvider value={navigationTheme}>
-        <StatusBar style="light" />
-        <Navigator />
-      </ThemeProvider>
-    </SessionProvider>
+    <GestureHandlerRootView style={styles.root}>
+      <SessionProvider>
+        <ThemeProvider value={navigationTheme}>
+          <StatusBar style="light" />
+          <Navigator />
+        </ThemeProvider>
+      </SessionProvider>
+    </GestureHandlerRootView>
   );
 }
+
+const styles = StyleSheet.create({ root: { flex: 1 } });

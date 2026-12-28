@@ -96,4 +96,4 @@ export const radius = { control: 12, card: 20, sheet: 28, pill: 999 } as const;
 export const motion = { fast: 120, base: 220, pulse: 800 } as const;
 /** Growth allowed to the controls that must all stay on screen while scoring. */
 export const captureFontLimit = 1.4;
-export const size = { touch: 48, control: 52, row: 56, capture: 64, player: 104, icon: 20, badge: 28, contentMax: 640 } as const;
+export const size = { touch: 48, tabBar: 64, control: 52, row: 56, capture: 64, player: 104, icon: 20, badge: 28, contentMax: 640 } as const;

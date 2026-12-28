@@ -1,8 +1,10 @@
 import { useLocalSearchParams } from 'expo-router';
+import { Trash2 } from 'lucide-react-native';
 import { useState } from 'react';
+import { Panel } from '@/components/Panel';
+import { RemovableRow } from '@/components/RemovableRow';
 import {
   Button,
-  ConfirmButton,
   Empty,
   Field,
   ListRow,
@@ -24,9 +26,10 @@ export default function Venues() {
   const [name, setName] = useState('');
   const [invalid, setInvalid] = useState<string>();
   const { run, busy, error } = useAction();
+  const [adding, setAdding] = useState(false);
 
   return (
-    <Screen>
+    <Screen onRefresh={query.reload}>
       <Loaded {...query}>
         {({ league, venues }) => {
           const canEdit = league.role === 'organizer' && league.writable;
@@ -36,6 +39,7 @@ export default function Venues() {
             void run(async () => {
               await createVenue(id, name.trim());
               setName('');
+              setAdding(false);
               await query.reload();
             });
           };
@@ -45,27 +49,31 @@ export default function Venues() {
               <Notice kind="error" message={error} />
               <Section>
                 {venues.length === 0 ? <Empty message={t.venues.empty} /> : null}
-                {venues.map((venue) => (
-                  <Section key={venue.id}>
-                    <ListRow title={venue.name} />
-                    {canEdit ? (
-                      <ConfirmButton
-                        label={t.venues.removeLabel(venue.name)}
-                        warning={t.account.deleteWarning}
-                        busy={busy}
-                        onConfirm={() =>
-                          void run(async () => {
-                            await deleteVenue(venue.id);
-                            await query.reload();
-                          })
-                        }
-                      />
-                    ) : null}
-                  </Section>
-                ))}
+                {venues.map((venue) =>
+                  canEdit ? (
+                    <RemovableRow
+                      key={venue.id}
+                      title={venue.name}
+                      icon={Trash2}
+                      action={t.venues.removeLabel(venue.name)}
+                      warning={t.account.deleteWarning}
+                      busy={busy}
+                      onRemove={() =>
+                        void run(async () => {
+                          await deleteVenue(venue.id);
+                          await query.reload();
+                        })
+                      }
+                    />
+                  ) : (
+                    <ListRow key={venue.id} title={venue.name} />
+                  ),
+                )}
               </Section>
               {canEdit ? (
-                <Section>
+                <>
+                  <Button label={t.venues.add} onPress={() => setAdding(true)} />
+                  <Panel visible={adding} title={t.venues.add} onClose={() => setAdding(false)}>
                   <Field
                     label={t.venues.name}
                     placeholder={t.venues.placeholder}
@@ -75,8 +83,10 @@ export default function Venues() {
                     error={invalid}
                     onSubmitEditing={submit}
                   />
+                  <Notice kind="error" message={error} />
                   <Button label={t.common.add} busy={busy} onPress={submit} />
-                </Section>
+                  </Panel>
+                </>
               ) : null}
             </>
           );

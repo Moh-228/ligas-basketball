@@ -1,5 +1,6 @@
 import { useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
+import { Panel } from '@/components/Panel';
 import { Button, Empty, Field, ListRow, Loaded, Notice, Screen, Section } from '@/components/ui';
 import { createCategory, getLeague, listCategories } from '@/features/api';
 import { t } from '@/i18n/es';
@@ -18,6 +19,7 @@ export default function Categories() {
   const [name, setName] = useState('');
   const [invalid, setInvalid] = useState<string>();
   const { run, busy, error } = useAction();
+  const [adding, setAdding] = useState(false);
 
   const submit = () => {
     if (!name.trim()) return setInvalid(t.categories.invalid);
@@ -25,12 +27,13 @@ export default function Categories() {
     void run(async () => {
       await createCategory(id, name.trim());
       setName('');
+      setAdding(false);
       await query.reload();
     });
   };
 
   return (
-    <Screen>
+    <Screen onRefresh={query.reload}>
       <Loaded {...query}>
         {({ league, categories }) => (
           <>
@@ -41,7 +44,9 @@ export default function Categories() {
               ))}
             </Section>
             {league.role === 'organizer' && league.writable ? (
-              <Section>
+              <>
+                <Button label={t.categories.add} onPress={() => setAdding(true)} />
+                <Panel visible={adding} title={t.categories.add} onClose={() => setAdding(false)}>
                 <Field
                   label={t.categories.name}
                   placeholder={t.categories.placeholder}
@@ -53,7 +58,8 @@ export default function Categories() {
                 />
                 <Notice kind="error" message={error} />
                 <Button label={t.common.add} busy={busy} onPress={submit} />
-              </Section>
+                </Panel>
+              </>
             ) : null}
           </>
         )}

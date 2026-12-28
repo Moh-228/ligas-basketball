@@ -1,4 +1,5 @@
 import { router, useLocalSearchParams } from 'expo-router';
+import { CalendarDays, GitFork, ListOrdered, Medal, Users } from 'lucide-react-native';
 import { useState } from 'react';
 import { Switch, View } from 'react-native';
 import {
@@ -12,6 +13,8 @@ import {
   Screen,
   Section,
 } from '@/components/ui';
+import { Panel } from '@/components/Panel';
+import { Tile, Tiles } from '@/components/Tiles';
 import {
   createTeam,
   getDivision,
@@ -36,9 +39,19 @@ export default function DivisionScreen() {
   const [name, setName] = useState('');
   const [invalid, setInvalid] = useState<string>();
   const { run, busy, error } = useAction();
+  const [adding, setAdding] = useState(false);
+  const data = query.data;
 
   return (
-    <Screen>
+    <Screen
+      title={
+        data
+          ? `${data.division.categories.name} · ${t.competition.branches[data.division.branch]}`
+          : undefined
+      }
+      barTitle={t.teams.title}
+      onRefresh={query.reload}
+    >
       <Loaded {...query}>
         {({ division, league, teams }) => {
           const canEdit = league.role === 'organizer' && league.writable;
@@ -48,29 +61,45 @@ export default function DivisionScreen() {
             void run(async () => {
               await createTeam(division, name.trim());
               setName('');
+              setAdding(false);
               await query.reload();
             });
           };
           return (
             <>
-              <AppText variant="title">
-                {`${division.categories.name} · ${t.competition.branches[division.branch]}`}
-              </AppText>
               {league.writable ? null : <Notice kind="warning" message={t.common.readOnly} />}
-              <Section>
-                <ListRow title={t.schedule.title} onPress={() => router.push(`/schedule/${id}`)} />
+              <Tiles>
+                <Tile
+                  icon={CalendarDays}
+                  wide
+                  title={t.schedule.title}
+                  onPress={() => router.push(`/schedule/${id}`)}
+                />
                 {division.format !== 'single_elimination' ? (
-                  <ListRow
+                  <Tile
+                    icon={ListOrdered}
                     title={t.standings.title}
                     onPress={() => router.push(`/standings/${id}`)}
                   />
                 ) : null}
-                <ListRow title={t.playoffs.title} onPress={() => router.push(`/playoffs/${id}`)} />
-                <ListRow title={t.stats.leaders} onPress={() => router.push(`/leaders/${id}`)} />
+                <Tile
+                  icon={GitFork}
+                  title={t.playoffs.title}
+                  onPress={() => router.push(`/playoffs/${id}`)}
+                />
+                <Tile
+                  icon={Medal}
+                  title={t.stats.leaders}
+                  onPress={() => router.push(`/leaders/${id}`)}
+                />
                 {canEdit && division.format === 'groups_playoffs' ? (
-                  <ListRow title={t.groups.title} onPress={() => router.push(`/groups/${id}`)} />
+                  <Tile
+                    icon={Users}
+                    title={t.groups.title}
+                    onPress={() => router.push(`/groups/${id}`)}
+                  />
                 ) : null}
-              </Section>
+              </Tiles>
               <Section title={t.teams.title}>
                 {teams.length === 0 ? <Empty message={t.teams.empty} /> : null}
                 {teams.map((team) => (
@@ -84,7 +113,8 @@ export default function DivisionScreen() {
               <Notice kind="error" message={error} />
               {canEdit ? (
                 <>
-                  <Section>
+                  <Button label={t.teams.add} onPress={() => setAdding(true)} />
+                  <Panel visible={adding} title={t.teams.add} onClose={() => setAdding(false)}>
                     <Field
                       label={t.teams.name}
                       value={name}
@@ -93,8 +123,9 @@ export default function DivisionScreen() {
                       error={invalid}
                       onSubmitEditing={submit}
                     />
+                    <Notice kind="error" message={error} />
                     <Button label={t.common.add} busy={busy} onPress={submit} />
-                  </Section>
+                  </Panel>
                   <View
                     style={{
                       flexDirection: 'row',

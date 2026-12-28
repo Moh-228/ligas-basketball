@@ -45,7 +45,7 @@ export default function Account() {
   const unsent = useOffline().hasUnsent();
 
   return (
-    <Screen>
+    <Screen title={t.account.title} tabbed>
       <Loaded {...profile}>
         {(current) => (
           <Section>

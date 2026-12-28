@@ -1,9 +1,12 @@
 import { router } from 'expo-router';
-import { ListRow } from '@/components/ui';
+import { Pressable, StyleSheet, View } from 'react-native';
+import { AppText } from '@/components/ui';
 import { roundsLeft } from '@/features/playoffs';
 import type { Match } from '@/features/types';
 import { t } from '@/i18n/es';
 import { formatDay } from '@/lib/validation';
+import { fonts, radius, space } from '@/theme';
+import { useColors } from '@/theme/context';
 
 type Scored = Pick<Match, 'home_name' | 'away_name' | 'home_score' | 'away_score'>;
 type Placed = Pick<
@@ -77,6 +80,7 @@ export function MatchRow({
   /** Instead of opening the match. */
   onPress?: () => void;
 }) {
+  const colors = useColors();
   const details = [
     showDivision ? divisionName(match) : null,
     playoffStage(match),
@@ -84,11 +88,45 @@ export function MatchRow({
     match.status === 'scheduled' ? null : t.matches.status[match.status],
     note,
   ];
+  const { home_score: home, away_score: away } = match;
+  const sides = [
+    { name: match.home_name, score: home, won: (home ?? 0) > (away ?? 0) },
+    { name: match.away_name, score: away, won: (away ?? 0) > (home ?? 0) },
+  ];
   return (
-    <ListRow
-      title={matchTitle(match)}
-      subtitle={details.filter(Boolean).join('\n')}
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={[matchTitle(match), ...details].filter(Boolean).join(', ')}
       onPress={onPress ?? (() => router.push(`/match/${match.match_id}`))}
-    />
+      style={({ pressed }) => [
+        styles.card,
+        { backgroundColor: pressed ? colors.raised : colors.surface, borderColor: colors.divider },
+      ]}
+    >
+      {sides.map((side, index) => (
+        <View key={index} style={styles.side}>
+          {/* The winner is heavier, not only brighter. */}
+          <AppText variant="label" muted={!side.won && side.score !== null} style={[styles.name, side.won && styles.won]}>
+            {side.name}
+          </AppText>
+          {side.score === null ? null : (
+            <AppText variant="heading" muted={!side.won} style={styles.score}>
+              {side.score}
+            </AppText>
+          )}
+        </View>
+      ))}
+      <AppText variant="caption" muted>
+        {details.filter(Boolean).join('\n')}
+      </AppText>
+    </Pressable>
   );
 }
+
+const styles = StyleSheet.create({
+  card: { gap: space.xs, padding: space.lg, borderWidth: 1, borderRadius: radius.card },
+  side: { flexDirection: 'row', alignItems: 'center', gap: space.md },
+  name: { flex: 1 },
+  won: { fontFamily: fonts.heavy },
+  score: { fontVariant: ['tabular-nums'] },
+});

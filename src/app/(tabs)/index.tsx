@@ -1,6 +1,7 @@
 import { router } from 'expo-router';
+import { useState } from 'react';
 import { MatchRow } from '@/components/matches';
-import { Empty, Loaded, Notice, Screen, Section } from '@/components/ui';
+import { Chips, Empty, Loaded, Notice, Screen, Section } from '@/components/ui';
 import { heldMatches, listMatches } from '@/features/api';
 import type { Match } from '@/features/types';
 import { t } from '@/i18n/es';
@@ -9,7 +10,10 @@ import { useLoad } from '@/lib/hooks';
 import { downloadMatches, request, useOffline } from '@/lib/offline';
 import { useSession } from '@/lib/session';
 
+type Filter = 'all' | 'upcoming' | 'done';
+
 export default function MyMatches() {
+  const [filter, setFilter] = useState<Filter>('all');
   const user = useSession().session?.user.id ?? '';
   const store = useOffline();
   const query = useLoad(async () => {
@@ -26,7 +30,7 @@ export default function MyMatches() {
   }, user);
 
   return (
-    <Screen>
+    <Screen title={t.tabs.matches} tabbed onRefresh={query.reload}>
       <Loaded {...query}>
         {({ matches, held, offline }) => {
           const open = matches.filter((m) => m.status === 'scheduled' || m.status === 'in_progress');
@@ -63,10 +67,24 @@ export default function MyMatches() {
             <>
               <Notice kind="warning" message={offline ? t.offline.noConnection : undefined} />
               {matches.length === 0 ? <Empty message={t.matches.empty} /> : null}
-              {open.length > 0 ? (
+              {open.length > 0 && done.length > 0 ? (
+                <Chips
+                  label={t.matches.show}
+                  value={filter}
+                  onChange={setFilter}
+                  options={[
+                    { value: 'all', label: t.matches.all },
+                    { value: 'upcoming', label: t.matches.upcoming },
+                    { value: 'done', label: t.matches.done },
+                  ]}
+                />
+              ) : null}
+              {open.length > 0 && (filter !== 'done' || done.length === 0) ? (
                 <Section title={t.matches.upcoming}>{open.map(row)}</Section>
               ) : null}
-              {done.length > 0 ? <Section title={t.matches.done}>{done.map(row)}</Section> : null}
+              {done.length > 0 && (filter !== 'upcoming' || open.length === 0) ? (
+                <Section title={t.matches.done}>{done.map(row)}</Section>
+              ) : null}
             </>
           );
         }}

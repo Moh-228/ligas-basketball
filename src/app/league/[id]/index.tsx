@@ -1,11 +1,14 @@
-import { router, Stack, useLocalSearchParams } from 'expo-router';
+import { router, useLocalSearchParams } from 'expo-router';
+import { CreditCard, ListChecks, MapPin, Trophy, Users } from 'lucide-react-native';
 import { Share } from 'react-native';
+import { Tile, Tiles } from '@/components/Tiles';
 import { AppText, Button, Empty, ListRow, Loaded, Notice, Screen, Section } from '@/components/ui';
 import { getLeague, getSubscription, listCompetitions } from '@/features/api';
 import type { Subscription } from '@/features/types';
 import { t } from '@/i18n/es';
 import { useLoad } from '@/lib/hooks';
 import { formatDate } from '@/lib/validation';
+import { colors, size } from '@/theme';
 
 function describe({ status, trial_ends_at, grace_ends_at, current_period_end }: Subscription) {
   const end =
@@ -26,20 +29,19 @@ export default function LeagueHome() {
   }, id);
 
   return (
-    <Screen>
+    <Screen title={query.data?.league.name} onRefresh={query.reload}>
       <Loaded {...query}>
         {({ league, competitions, subscription }) => {
           const organizer = league.role === 'organizer';
           return (
             <>
-              <Stack.Screen options={{ title: league.name }} />
-              <AppText variant="title">{league.name}</AppText>
               {league.writable ? null : <Notice kind="warning" message={t.common.readOnly} />}
               <Section title={t.league.competitions}>
                 {competitions.length === 0 ? <Empty message={t.league.noCompetitions} /> : null}
                 {competitions.map((competition) => (
                   <ListRow
                     key={competition.id}
+                    leading={<Trophy size={size.icon} color={colors.textMuted} />}
                     title={competition.name}
                     subtitle={`${t.competition.kinds[competition.kind]} · ${competition.modality}`}
                     onPress={() => router.push(`/competition/${competition.id}`)}
@@ -52,27 +54,37 @@ export default function LeagueHome() {
                   />
                 ) : null}
               </Section>
-              <Section>
-                <ListRow
+              <Tiles>
+                <Tile
+                  icon={ListChecks}
+                  wide={!organizer}
                   title={t.league.categories}
                   onPress={() => router.push(`/league/${id}/categories`)}
                 />
                 {organizer ? (
-                  <ListRow
-                    title={t.venues.title}
-                    onPress={() => router.push(`/league/${id}/venues`)}
-                  />
-                ) : null}
-                {organizer ? (
-                  <ListRow
-                    title={t.league.scorers}
-                    onPress={() => router.push(`/league/${id}/scorers`)}
-                  />
+                  <>
+                    <Tile
+                      icon={MapPin}
+                      title={t.venues.title}
+                      onPress={() => router.push(`/league/${id}/venues`)}
+                    />
+                    <Tile
+                      icon={Users}
+                      wide
+                      title={t.league.scorers}
+                      onPress={() => router.push(`/league/${id}/scorers`)}
+                    />
+                  </>
                 ) : null}
                 {subscription ? (
-                  <ListRow title={t.league.subscription} subtitle={describe(subscription)} />
+                  <Tile
+                    icon={CreditCard}
+                    wide
+                    title={t.league.subscription}
+                    subtitle={describe(subscription)}
+                  />
                 ) : null}
-              </Section>
+              </Tiles>
               <Section>
                 <AppText muted>{t.view.publicLink(league.slug)}</AppText>
                 <Button

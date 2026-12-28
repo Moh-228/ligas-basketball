@@ -15,17 +15,19 @@ import {
   Animated,
   KeyboardAvoidingView,
   Pressable,
+  RefreshControl,
   ScrollView,
   StyleSheet,
   Text,
   TextInput,
+  useWindowDimensions,
   View,
   type TextInputProps,
   type TextProps,
 } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { t } from '@/i18n/es';
-import { motion, radius, size, space, type } from '@/theme';
+import { captureFontLimit, motion, radius, size, space, type } from '@/theme';
 import { useColors } from '@/theme/context';
 
 type TextVariant = keyof typeof type;
@@ -47,10 +49,31 @@ export function AppText({
   );
 }
 
+export function useReducedMotion() {
+  const [reduced, setReduced] = useState(false);
+  useEffect(() => {
+    void AccessibilityInfo.isReduceMotionEnabled().then(setReduced);
+    const listener = AccessibilityInfo.addEventListener('reduceMotionChanged', setReduced);
+    return () => listener.remove();
+  }, []);
+  return reduced;
+}
+
+/** Where the floating tab bar sits, so screens can leave room for it. */
+export function useTabBar() {
+  const { bottom } = useSafeAreaInsets();
+  const { fontScale } = useWindowDimensions();
+  const height = size.tabBar * Math.min(Math.max(fontScale, 1), captureFontLimit);
+  const offset = Math.max(bottom, space.md);
+  return { height, offset, space: height + offset };
+}
+
 export function Screen({
   title,
   subtitle,
   barTitle,
+  tabbed,
+  onRefresh,
   children,
 }: {
   /** A large title that moves to the top bar once it scrolls away. */
@@ -58,24 +81,47 @@ export function Screen({
   subtitle?: string;
   /** What the top bar says while the large title is in sight. */
   barTitle?: string;
+  /** A main tab: no top bar, and the floating tab bar covers its end. */
+  tabbed?: boolean;
+  /** Pull down to load again. */
+  onRefresh?: () => Promise<void>;
   children: ReactNode;
 }) {
   const colors = useColors();
+  const tabBar = useTabBar();
+  const [refreshing, setRefreshing] = useState(false);
   const [collapsed, setCollapsed] = useState(false);
   const headerHeight = useRef(0);
   return (
     <SafeAreaView
-      edges={['bottom', 'left', 'right']}
+      edges={tabbed ? ['top', 'left', 'right'] : ['bottom', 'left', 'right']}
       style={[styles.flex, { backgroundColor: colors.background }]}
     >
-      {title ? <Stack.Screen options={{ title: collapsed ? title : (barTitle ?? '') }} /> : null}
+      {title && !tabbed ? <Stack.Screen options={{ title: collapsed ? title : (barTitle ?? '') }} /> : null}
       <KeyboardAvoidingView behavior="padding" style={styles.flex}>
         <ScrollView
           keyboardShouldPersistTaps="handled"
-          contentContainerStyle={styles.content}
+          contentContainerStyle={[
+            styles.content,
+            tabbed && { paddingBottom: tabBar.space + space.lg },
+          ]}
+          refreshControl={
+            onRefresh ? (
+              <RefreshControl
+                refreshing={refreshing}
+                onRefresh={() => {
+                  setRefreshing(true);
+                  void onRefresh().finally(() => setRefreshing(false));
+                }}
+                tintColor={colors.primary}
+                colors={[colors.primary]}
+                progressBackgroundColor={colors.raised}
+              />
+            ) : undefined
+          }
           scrollEventThrottle={16}
           onScroll={
-            title
+            title && !tabbed
               ? (event) =>
                   setCollapsed(
                     event.nativeEvent.contentOffset.y > headerHeight.current && headerHeight.current > 0,
@@ -368,11 +414,14 @@ export function ListRow({
   subtitle,
   onPress,
   leading,
+  trailing,
 }: {
   title: string;
   subtitle?: string;
   onPress?: () => void;
   leading?: ReactNode;
+  /** A button of its own, beside the part of the row that opens. */
+  trailing?: ReactNode;
 }) {
   const colors = useColors();
   const skin = { backgroundColor: colors.surface, borderColor: colors.divider };
@@ -387,9 +436,25 @@ export function ListRow({
           </AppText>
         ) : null}
       </View>
-      {onPress ? <ChevronRight size={size.icon} color={colors.textMuted} /> : null}
+      {onPress && !trailing ? <ChevronRight size={size.icon} color={colors.textMuted} /> : null}
     </>
   );
+  if (trailing) {
+    return (
+      <View style={[styles.row, skin]}>
+        <Pressable
+          accessibilityRole={onPress ? 'button' : undefined}
+          accessible
+          disabled={!onPress}
+          onPress={onPress}
+          style={({ pressed }) => [styles.rowMain, pressed && styles.pressed]}
+        >
+          {content}
+        </Pressable>
+        {trailing}
+      </View>
+    );
+  }
   // A row without action is plain content, so it is not announced as disabled.
   if (!onPress) return <View style={[styles.row, skin]}>{content}</View>;
   return (
@@ -510,6 +575,7 @@ const styles = StyleSheet.create({
   },
   disclosed: { gap: space.sm, padding: space.md },
   chips: { gap: space.sm },
+  rowMain: { flex: 1, minHeight: size.touch, flexDirection: 'row', alignItems: 'center', gap: space.md },
   bone: { height: size.row, borderRadius: radius.card },
   button: {
     minHeight: size.control,

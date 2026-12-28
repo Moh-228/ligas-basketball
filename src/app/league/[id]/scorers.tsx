@@ -1,10 +1,12 @@
 import { useLocalSearchParams } from 'expo-router';
+import { Trash2, UserMinus } from 'lucide-react-native';
 import { useState } from 'react';
 import { Share } from 'react-native';
+import { Panel } from '@/components/Panel';
+import { RemovableRow } from '@/components/RemovableRow';
 import {
   AppText,
   Button,
-  ConfirmButton,
   Empty,
   Field,
   ListRow,
@@ -42,6 +44,7 @@ export default function Scorers() {
   const [invalid, setInvalid] = useState<string>();
   const [code, setCode] = useState<string>();
   const { run, busy, error } = useAction();
+  const [inviting, setInviting] = useState(false);
 
   const invite = () => {
     if (email.trim() && !isEmail(email)) return setInvalid(t.auth.invalidEmail);
@@ -60,12 +63,14 @@ export default function Scorers() {
     });
 
   return (
-    <Screen>
+    <Screen onRefresh={query.reload}>
       <Loaded {...query}>
         {({ league, scorers, invitations }) => (
           <>
             {league.writable ? (
-              <Section title={t.scorers.invite}>
+              <>
+                <Button label={t.scorers.invite} onPress={() => setInviting(true)} />
+                <Panel visible={inviting} title={t.scorers.invite} onClose={() => setInviting(false)}>
                 <Field
                   label={`${t.scorers.email} (${t.common.optional})`}
                   value={email}
@@ -76,6 +81,7 @@ export default function Scorers() {
                   help={t.scorers.emailHelp}
                   error={invalid}
                 />
+                <Notice kind="error" message={error} />
                 <Button label={t.scorers.createCode} busy={busy} onPress={invite} />
                 {code ? (
                   <Section>
@@ -94,44 +100,44 @@ export default function Scorers() {
                     />
                   </Section>
                 ) : null}
-              </Section>
+                </Panel>
+              </>
             ) : (
               <Notice kind="warning" message={t.common.readOnly} />
             )}
             <Notice kind="error" message={error} />
             <Section title={t.scorers.members}>
               {scorers.length === 0 ? <Empty message={t.scorers.empty} /> : null}
-              {scorers.map((scorer) => (
-                <Section key={scorer.user_id}>
-                  <ListRow
-                    title={scorer.profiles?.display_name || t.scorers.noName}
-                    subtitle={scorer.status === 'revoked' ? t.scorers.revoked : t.leagues.scorer}
+              {scorers.map((scorer) => {
+                const name = scorer.profiles?.display_name || t.scorers.noName;
+                return scorer.status === 'active' ? (
+                  <RemovableRow
+                    key={scorer.user_id}
+                    title={name}
+                    subtitle={t.leagues.scorer}
+                    icon={UserMinus}
+                    action={t.scorers.revoke}
+                    warning={t.scorers.revokeWarning}
+                    busy={busy}
+                    onRemove={() => change(() => revokeScorer(id, scorer.user_id))}
                   />
-                  {scorer.status === 'active' ? (
-                    <ConfirmButton
-                      label={t.scorers.revoke}
-                      warning={t.scorers.revokeWarning}
-                      busy={busy}
-                      onConfirm={() => change(() => revokeScorer(id, scorer.user_id))}
-                    />
-                  ) : null}
-                </Section>
-              ))}
+                ) : (
+                  <ListRow key={scorer.user_id} title={name} subtitle={t.scorers.revoked} />
+                );
+              })}
             </Section>
             {invitations.length > 0 ? (
               <Section title={t.scorers.pending}>
                 {invitations.map((invitation) => (
-                  <Section key={invitation.id}>
-                    <ListRow
-                      title={invitation.email ?? t.scorers.anyEmail}
-                      subtitle={`${t.scorers.expires} ${formatDate(invitation.expires_at)}`}
-                    />
-                    <Button
-                      kind="secondary"
-                      label={t.scorers.remove}
-                      onPress={() => change(() => deleteInvitation(invitation.id))}
-                    />
-                  </Section>
+                  // Cancelling an invitation takes nothing away, so it does not ask.
+                  <RemovableRow
+                    key={invitation.id}
+                    title={invitation.email ?? t.scorers.anyEmail}
+                    subtitle={`${t.scorers.expires} ${formatDate(invitation.expires_at)}`}
+                    icon={Trash2}
+                    action={t.scorers.remove}
+                    onRemove={() => change(() => deleteInvitation(invitation.id))}
+                  />
                 ))}
               </Section>
             ) : null}
