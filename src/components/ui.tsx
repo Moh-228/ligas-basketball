@@ -426,6 +426,29 @@ export function CheckGroup({
   );
 }
 
+/** A square with a short text, such as an initial or a jersey number. */
+export function Badge({ text, highlight }: { text: string; highlight?: boolean }) {
+  const colors = useColors();
+  const { fontScale } = useWindowDimensions();
+  const side = size.touch * Math.min(Math.max(fontScale, 1), captureFontLimit);
+  return (
+    <View
+      style={[
+        styles.badge,
+        { width: side, height: side, backgroundColor: highlight ? colors.primary : colors.raised },
+      ]}
+    >
+      <AppText
+        variant="heading"
+        maxFontSizeMultiplier={captureFontLimit}
+        style={highlight ? { color: colors.onPrimary } : null}
+      >
+        {text}
+      </AppText>
+    </View>
+  );
+}
+
 export function ListRow({
   title,
   subtitle,
@@ -591,6 +614,7 @@ const styles = StyleSheet.create({
     paddingVertical: space.sm,
   },
   disclosed: { gap: space.sm, padding: space.md },
+  badge: { alignItems: 'center', justifyContent: 'center', borderRadius: radius.control },
   folded: { display: 'none' },
   chips: { gap: space.sm },
   rowMain: { flex: 1, minHeight: size.touch, flexDirection: 'row', alignItems: 'center', gap: space.md },

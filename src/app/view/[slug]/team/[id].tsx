@@ -1,5 +1,5 @@
 import { useLocalSearchParams } from 'expo-router';
-import { AppText, Empty, ListRow, Loaded, Screen, Section } from '@/components/ui';
+import { Badge, Empty, ListRow, Loaded, Screen, Section } from '@/components/ui';
 import { publicTeam } from '@/features/api';
 import { t } from '@/i18n/es';
 import { useLoad } from '@/lib/hooks';
@@ -10,11 +10,10 @@ export default function PublicTeamScreen() {
   const query = useLoad(() => publicTeam(slug, id), `${slug}/${id}`);
 
   return (
-    <Screen>
+    <Screen title={query.data?.team.name} barTitle={t.players.title} onRefresh={query.reload}>
       <Loaded {...query}>
-        {({ team, players }) => (
+        {({ players }) => (
           <>
-            <AppText variant="title">{team.name}</AppText>
             <Section>
               {players.length === 0 ? <Empty message={t.players.empty} /> : null}
               {[...players]
@@ -22,6 +21,7 @@ export default function PublicTeamScreen() {
                 .map((player) => (
                   <ListRow
                     key={player.player_id}
+                    leading={<Badge text={String(player.jersey_number)} />}
                     title={player.player_name}
                     subtitle={t.view.number(player.jersey_number)}
                   />

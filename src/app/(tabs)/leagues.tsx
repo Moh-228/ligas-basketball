@@ -2,6 +2,7 @@ import { router } from 'expo-router';
 import { View } from 'react-native';
 import {
   AppText,
+  Badge,
   Button,
   Card,
   Empty,
@@ -15,8 +16,7 @@ import { acceptInvitation, myInvitations, myLeagues } from '@/features/api';
 import { t } from '@/i18n/es';
 import { useAction, useLoad } from '@/lib/hooks';
 import { formatDate } from '@/lib/validation';
-import { radius, size, space } from '@/theme';
-import { useColors } from '@/theme/context';
+import { space } from '@/theme';
 
 export default function Leagues() {
   const query = useLoad(
@@ -27,26 +27,8 @@ export default function Leagues() {
     'leagues',
   );
   const { run, busy, error } = useAction();
-  const colors = useColors();
   // Accepting is the main action while there is something to accept.
   const invited = (query.data?.invitations.length ?? 0) > 0;
-  const initial = (name: string) => (
-    <View
-      style={{
-        width: size.touch,
-        height: size.touch,
-        borderRadius: radius.control,
-        alignItems: 'center',
-        justifyContent: 'center',
-        backgroundColor: colors.raised,
-      }}
-    >
-      <AppText variant="heading" maxFontSizeMultiplier={1.4}>
-        {name.trim().charAt(0).toUpperCase()}
-      </AppText>
-    </View>
-  );
-
   return (
     <Screen title={t.leagues.title} tabbed onRefresh={query.reload}>
       <Loaded {...query}>
@@ -82,7 +64,7 @@ export default function Leagues() {
               {leagues.map((league) => (
                 <ListRow
                   key={league.organization_id}
-                  leading={initial(league.name)}
+                  leading={<Badge text={league.name.trim().charAt(0).toUpperCase()} />}
                   title={league.name}
                   subtitle={[
                     league.role === 'organizer' ? t.leagues.organizer : t.leagues.scorer,

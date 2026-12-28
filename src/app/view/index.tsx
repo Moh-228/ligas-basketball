@@ -1,6 +1,6 @@
 import { router, useFocusEffect } from 'expo-router';
 import { useCallback, useState } from 'react';
-import { Button, Field, ListRow, Screen, Section } from '@/components/ui';
+import { Badge, Button, Card, Field, ListRow, Screen, Section } from '@/components/ui';
 import { t } from '@/i18n/es';
 import { followedLeagues } from '@/lib/followed';
 import { isSlug, slugify } from '@/lib/validation';
@@ -21,7 +21,7 @@ export default function ViewLeague() {
 
   return (
     <Screen>
-      <Section>
+      <Card padded>
         <Field
           label={t.view.link}
           help={t.view.linkHelp}
@@ -34,12 +34,13 @@ export default function ViewLeague() {
           onSubmitEditing={submit}
         />
         <Button label={t.view.open} onPress={submit} />
-      </Section>
+      </Card>
       {followed.length > 0 ? (
         <Section title={t.view.followed}>
           {followed.map((league) => (
             <ListRow
               key={league.slug}
+              leading={<Badge text={league.name.trim().charAt(0).toUpperCase()} />}
               title={league.name}
               subtitle={league.slug}
               onPress={() => router.push(`/view/${league.slug}`)}

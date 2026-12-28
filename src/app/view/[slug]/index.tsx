@@ -1,5 +1,5 @@
-import { router, Stack, useLocalSearchParams } from 'expo-router';
-import { AppText, Button, Empty, ListRow, Loaded, Screen, Section } from '@/components/ui';
+import { router, useLocalSearchParams } from 'expo-router';
+import { Button, Empty, ListRow, Loaded, Screen, Section } from '@/components/ui';
 import { publicDivisions, publicLeague } from '@/features/api';
 import { follow, unfollow } from '@/features/publicView';
 import { t } from '@/i18n/es';
@@ -21,24 +21,27 @@ export default function PublicLeague() {
   }, slug);
 
   return (
-    <Screen>
+    <Screen title={query.data?.league?.name} onRefresh={query.reload}>
       <Loaded {...query}>
         {({ league, divisions }) =>
           league ? (
             <>
-              <Stack.Screen options={{ title: league.name }} />
-              <AppText variant="title">{league.name}</AppText>
-              <Section>
-                {divisions.length === 0 ? <Empty message={t.view.noDivisions} /> : null}
-                {divisions.map((division) => (
-                  <ListRow
-                    key={division.division_id}
-                    title={`${division.category} · ${t.competition.branches[division.branch]}`}
-                    subtitle={`${division.competition} · ${division.modality}`}
-                    onPress={() => router.push(`/view/${slug}/${division.division_id}`)}
-                  />
-                ))}
-              </Section>
+              {divisions.length === 0 ? <Empty message={t.view.noDivisions} /> : null}
+              {/* Already sorted, so each competition keeps its divisions together. */}
+              {[...new Set(divisions.map((division) => division.competition))].map((competition) => (
+                <Section key={competition} title={competition}>
+                  {divisions
+                    .filter((division) => division.competition === competition)
+                    .map((division) => (
+                      <ListRow
+                        key={division.division_id}
+                        title={`${division.category} · ${t.competition.branches[division.branch]}`}
+                        subtitle={division.modality}
+                        onPress={() => router.push(`/view/${slug}/${division.division_id}`)}
+                      />
+                    ))}
+                </Section>
+              ))}
               <Button
                 kind="secondary"
                 label={t.view.forget}

@@ -1,11 +1,12 @@
 // Totals and averages of a team, one row per player; the detail opens on tap.
 import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
-import { AppText, Empty, ListRow } from '@/components/ui';
+import { AppText, Badge, Empty, ListRow } from '@/components/ui';
 import type { Modality, PlayerStats } from '@/features/types';
 import { t } from '@/i18n/es';
 import { byJersey } from '@/lib/validation';
-import { space } from '@/theme';
+import { radius, space } from '@/theme';
+import { useColors } from '@/theme/context';
 
 const s = t.stats;
 /** A dash for what was never known, so it is not read as zero. */
@@ -19,6 +20,7 @@ export function PlayerStatsList({
   players: PlayerStats[];
   modality: Modality;
 }) {
+  const colors = useColors();
   const [open, setOpen] = useState<string>();
   if (players.length === 0) return <Empty message={s.empty} />;
 
@@ -39,24 +41,41 @@ export function PlayerStatsList({
           return (
             <View key={player.player_id} style={styles.player}>
               <ListRow
-                title={`#${player.jersey} ${player.name}`}
+                leading={<Badge text={String(player.jersey)} />}
+                title={player.name}
                 subtitle={s.summary(s.games(player.games), average(player.points_average))}
                 onPress={() =>
                   setOpen(open === player.player_id ? undefined : player.player_id)
                 }
               />
-              {open === player.player_id
-                ? lines.map(([label, sum, mean, known]) => (
-                    <View key={label} style={styles.line}>
-                      <AppText>{s.line(label, total(sum), average(mean))}</AppText>
+              {open === player.player_id ? (
+                <View style={styles.tiles}>
+                  {lines.map(([label, sum, mean, known]) => (
+                    <View
+                      key={label}
+                      accessible
+                      accessibilityLabel={[
+                        s.line(label, total(sum), average(mean)),
+                        known < player.games ? s.known(known, player.games) : '',
+                      ].join(' ')}
+                      style={[styles.tile, { backgroundColor: colors.raised }]}
+                    >
+                      <AppText variant="caption" muted>
+                        {label}
+                      </AppText>
+                      <AppText variant="heading">{total(sum)}</AppText>
+                      <AppText variant="caption" muted>
+                        {s.perGame(average(mean))}
+                      </AppText>
                       {known < player.games ? (
                         <AppText variant="caption" muted>
                           {s.known(known, player.games)}
                         </AppText>
                       ) : null}
                     </View>
-                  ))
-                : null}
+                  ))}
+                </View>
+              ) : null}
             </View>
           );
         })}
@@ -65,6 +84,7 @@ export function PlayerStatsList({
 }
 
 const styles = StyleSheet.create({
-  player: { gap: space.xs },
-  line: { paddingHorizontal: space.lg },
+  player: { gap: space.sm },
+  tiles: { flexDirection: 'row', flexWrap: 'wrap', gap: space.sm },
+  tile: { flexGrow: 1, flexBasis: '45%', padding: space.md, borderRadius: radius.control },
 });

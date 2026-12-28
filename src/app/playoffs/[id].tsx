@@ -5,6 +5,7 @@ import { Reorder } from '@/components/Reorder';
 import {
   AppText,
   Button,
+  Card,
   ChoiceGroup,
   ConfirmButton,
   Empty,
@@ -37,15 +38,21 @@ export default function PlayoffsScreen() {
     const league = await getLeague(division.organization_id);
     return { division, league, playoffs };
   }, id);
+  const data = query.data;
 
   return (
-    <Screen>
+    <Screen
+      title={
+        data
+          ? `${data.division.categories.name} · ${t.competition.branches[data.division.branch]}`
+          : undefined
+      }
+      barTitle={p.title}
+      onRefresh={query.reload}
+    >
       <Loaded {...query}>
-        {({ division, league, playoffs }) => (
+        {({ league, playoffs }) => (
           <>
-            <AppText variant="title">
-              {`${division.categories.name} · ${t.competition.branches[division.branch]}`}
-            </AppText>
             {league.writable ? null : <Notice kind="warning" message={t.common.readOnly} />}
             {playoffs.loose_matches > 0 ? (
               <Notice kind="warning" message={p.loose(playoffs.loose_matches)} />
@@ -174,7 +181,7 @@ function Setup({
 
   return (
     <>
-      <Section>
+      <Card padded>
         {elimination ? (
           <>
             <ChoiceGroup
@@ -240,7 +247,7 @@ function Setup({
             { value: 'yes', label: t.common.yes },
           ]}
         />
-      </Section>
+      </Card>
       <Notice kind="error" message={error} />
       <Button
         kind={plan ? 'secondary' : 'primary'}

@@ -3,14 +3,26 @@ import { router } from 'expo-router';
 import { Trophy } from 'lucide-react-native';
 import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
+import { MatchCard } from '@/components/matches';
 import { useConfirmable } from '@/components/Confirmable';
-import { AppText, Button, ConfirmButton, Field, ListRow, Notice, Section } from '@/components/ui';
+import {
+  AppText,
+  Button,
+  Card,
+  Chips,
+  ConfirmButton,
+  Field,
+  ListRow,
+  Notice,
+  Section,
+} from '@/components/ui';
 import { decideSeries } from '@/features/api';
 import { roundsLeft } from '@/features/playoffs';
 import type { Playoffs, PlayoffSeries } from '@/features/types';
 import { t } from '@/i18n/es';
 import { formatDay } from '@/lib/validation';
-import { colors, radius, size, space } from '@/theme';
+import { radius, size, space } from '@/theme';
+import { useColors } from '@/theme/context';
 
 const p = t.playoffs;
 
@@ -34,7 +46,12 @@ export function BracketView({
   /** Absent in the public view, where nothing opens or changes. */
   reload?: Reload;
 }) {
+  const colors = useColors();
+  const [chosen, setChosen] = useState('all');
   const rounds = Math.log2(bracket.size);
+  const roundNumbers = Array.from({ length: rounds }, (_, index) => index + 1);
+  // The third place is played along with the final.
+  const shown = (round: number) => chosen === 'all' || chosen === String(round);
   // A seed that is in no first-round series has a bye.
   const playing = new Set(
     bracket.series.filter((s) => s.round === 1).flatMap((s) => [s.home_seed, s.away_seed]),
@@ -52,7 +69,7 @@ export function BracketView({
   return (
     <>
       {champion ? (
-        <View style={styles.champion}>
+        <View style={[styles.champion, { backgroundColor: colors.accent }]}>
           <Trophy size={size.icon} color={colors.onAccent} />
           <View style={styles.flex}>
             <AppText variant="heading" style={{ color: colors.onAccent }}>
@@ -64,7 +81,21 @@ export function BracketView({
           </View>
         </View>
       ) : null}
-      {Array.from({ length: rounds }, (_, index) => index + 1).map((round) => (
+      {rounds > 1 ? (
+        <Chips
+          label={p.filter}
+          value={chosen}
+          onChange={setChosen}
+          options={[
+            { value: 'all', label: p.all },
+            ...roundNumbers.map((round) => ({
+              value: String(round),
+              label: p.stages[roundsLeft(round, rounds)]!,
+            })),
+          ]}
+        />
+      ) : null}
+      {roundNumbers.filter(shown).map((round) => (
         <Section key={round} title={p.stages[roundsLeft(round, rounds)]}>
           {round === 1
             ? byes.map((team) => (
@@ -84,7 +115,7 @@ export function BracketView({
         </Section>
       ))}
       {bracket.series
-        .filter((s) => s.is_third_place)
+        .filter((s) => s.is_third_place && shown(rounds))
         .map((series) => (
           <Section key={series.id} title={p.thirdPlace}>
             <Series series={series} length={bracket.series_length} reload={reload} />
@@ -103,27 +134,36 @@ function Series({
   length: number;
   reload?: Reload;
 }) {
+  const colors = useColors();
   const winner = winnerName(series);
+  const sides = [
+    [series.home_team_id, series.home_seed, series.home_name],
+    [series.away_team_id, series.away_seed, series.away_name],
+  ] as const;
   return (
-    <View style={styles.card}>
-      <AppText variant="label">{seeded(series.home_seed, series.home_name)}</AppText>
-      <AppText variant="label">{seeded(series.away_seed, series.away_name)}</AppText>
+    <Card padded>
+      {sides.map(([team, seed, name], index) => {
+        const won = team !== null && team === series.winner_team_id;
+        return (
+          // A trophy and a heavier name, not only colour, mark who advances.
+          <View key={index} style={styles.side}>
+            <AppText variant="label" muted={winner !== null && !won} style={styles.flex}>
+              {seeded(seed, name)}
+            </AppText>
+            {won ? <Trophy size={size.icon} color={colors.primary} /> : null}
+          </View>
+        );
+      })}
       {series.matches.map((match) => (
-        <ListRow
+        <MatchCard
           key={match.match_id}
-          title={
-            match.home_score === null || match.away_score === null
-              ? `${match.home_name} vs ${match.away_name}`
-              : `${match.home_name} ${match.home_score} – ${match.away_score} ${match.away_name}`
-          }
-          subtitle={[
+          match={match}
+          details={[
             length > 1 ? p.game(match.game) : null,
             match.local_date ? formatDay(match.local_date) : t.matches.noDate,
             match.local_time,
             match.status === 'scheduled' ? null : t.matches.status[match.status],
-          ]
-            .filter(Boolean)
-            .join(' · ')}
+          ]}
           onPress={reload ? () => router.push(`/match/${match.match_id}`) : undefined}
         />
       ))}
@@ -134,7 +174,7 @@ function Series({
       ) : null}
       {series.needs_review ? <Notice kind="warning" message={p.review} /> : null}
       {series.can_decide && reload ? <Decide series={series} reload={reload} /> : null}
-    </View>
+    </Card>
   );
 }
 
@@ -186,20 +226,12 @@ function Decide({ series, reload }: { series: PlayoffSeries; reload: Reload }) {
 
 const styles = StyleSheet.create({
   flex: { flex: 1 },
+  side: { flexDirection: 'row', alignItems: 'center', gap: space.sm },
   champion: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: space.md,
     padding: space.lg,
-    backgroundColor: colors.accent,
-    borderRadius: radius.card,
-  },
-  card: {
-    gap: space.sm,
-    padding: space.md,
-    backgroundColor: colors.surface,
-    borderWidth: 1,
-    borderColor: colors.divider,
     borderRadius: radius.card,
   },
 });

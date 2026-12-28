@@ -106,7 +106,6 @@ export function MatchRow({
   /** Instead of opening the match. */
   onPress?: () => void;
 }) {
-  const colors = useColors();
   const details = [
     showDivision ? divisionName(match) : null,
     playoffStage(match),
@@ -115,10 +114,32 @@ export function MatchRow({
     note,
   ];
   return (
-    <Pressable
-      accessibilityRole="button"
-      accessibilityLabel={[matchTitle(match), ...details].filter(Boolean).join(', ')}
+    <MatchCard
+      match={match}
+      details={details}
       onPress={onPress ?? (() => router.push(`/match/${match.match_id}`))}
+    />
+  );
+}
+
+export function MatchCard({
+  match,
+  details,
+  onPress,
+}: {
+  match: Scored;
+  details: (string | null | undefined)[];
+  /** Without it the card only informs. */
+  onPress?: () => void;
+}) {
+  const colors = useColors();
+  return (
+    <Pressable
+      accessible
+      accessibilityRole={onPress ? 'button' : undefined}
+      accessibilityLabel={[matchTitle(match), ...details].filter(Boolean).join(', ')}
+      disabled={!onPress}
+      onPress={onPress}
       style={({ pressed }) => [
         styles.card,
         { backgroundColor: pressed ? colors.raised : colors.surface, borderColor: colors.divider },

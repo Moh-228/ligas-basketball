@@ -1,7 +1,7 @@
 import { useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { LeaderList } from '@/components/LeaderList';
-import { AppText, ChoiceGroup, Empty, Loaded, Screen } from '@/components/ui';
+import { AppText, Chips, Empty, Loaded, Screen } from '@/components/ui';
 import { getDivision, getPlayerStats } from '@/features/api';
 import type { DivisionStats, LeaderCategory } from '@/features/types';
 import { t } from '@/i18n/es';
@@ -15,19 +15,19 @@ export default function LeadersScreen() {
     const [division, stats] = await Promise.all([getDivision(id), getPlayerStats(id)]);
     return { division, stats };
   }, id);
+  const data = query.data;
 
   return (
-    <Screen>
-      <Loaded {...query}>
-        {({ division, stats }) => (
-          <>
-            <AppText variant="title">
-              {`${division.categories.name} · ${t.competition.branches[division.branch]}`}
-            </AppText>
-            <Leaders stats={stats} />
-          </>
-        )}
-      </Loaded>
+    <Screen
+      title={
+        data
+          ? `${data.division.categories.name} · ${t.competition.branches[data.division.branch]}`
+          : undefined
+      }
+      barTitle={s.leaders}
+      onRefresh={query.reload}
+    >
+      <Loaded {...query}>{({ stats }) => <Leaders stats={stats} />}</Loaded>
     </Screen>
   );
 }
@@ -43,7 +43,7 @@ function Leaders({ stats }: { stats: DivisionStats }) {
 
   return (
     <>
-      <ChoiceGroup
+      <Chips
         label={s.category}
         value={category}
         onChange={setCategory}

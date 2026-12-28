@@ -2,9 +2,18 @@ import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { BracketView } from '@/components/BracketView';
 import { LeaderList } from '@/components/LeaderList';
-import { byRound, byStage, matchTitle, matchWhen, stageTitle } from '@/components/matches';
+import { byRound, byStage, MatchCard, matchWhen, stageTitle } from '@/components/matches';
 import { StandingsTable } from '@/components/StandingsTable';
-import { AppText, ChoiceGroup, Empty, ListRow, Loaded, Screen, Section } from '@/components/ui';
+import {
+  AppText,
+  Badge,
+  Chips,
+  Empty,
+  ListRow,
+  Loaded,
+  Screen,
+  Section,
+} from '@/components/ui';
 import { publicDivision } from '@/features/api';
 import { publicBracket, type PublicMatch } from '@/features/publicView';
 import type { LeaderCategory } from '@/features/types';
@@ -18,8 +27,14 @@ export default function PublicDivisionScreen() {
   const { slug, division } = useLocalSearchParams<{ slug: string; division: string }>();
   const query = useLoad(() => publicDivision(slug, division), `${slug}/${division}`);
 
+  const found = query.data?.division;
+
   return (
-    <Screen>
+    <Screen
+      title={found ? `${found.category} · ${t.competition.branches[found.branch]}` : undefined}
+      subtitle={found?.competition}
+      onRefresh={query.reload}
+    >
       <Loaded {...query}>{(data) => <Content data={data} slug={slug} />}</Loaded>
     </Screen>
   );
@@ -40,13 +55,7 @@ function Content({ data, slug }: { data: Data; slug: string }) {
 
   return (
     <>
-      <Section>
-        <AppText variant="title">
-          {`${division.category} · ${t.competition.branches[division.branch]}`}
-        </AppText>
-        <AppText muted>{division.competition}</AppText>
-      </Section>
-      <ChoiceGroup
+      <Chips
         label={t.view.section}
         value={view}
         onChange={setView}
@@ -64,6 +73,7 @@ function Content({ data, slug }: { data: Data; slug: string }) {
             .map((team) => (
               <ListRow
                 key={team.team_id}
+                leading={<Badge text={team.name.trim().charAt(0).toUpperCase()} />}
                 title={team.name}
                 onPress={() => router.push(`/view/${slug}/team/${team.team_id}`)}
               />
@@ -76,21 +86,19 @@ function Content({ data, slug }: { data: Data; slug: string }) {
 
 function Calendar({ matches, names }: { matches: PublicMatch[]; names: Map<string, string> }) {
   const row = (match: PublicMatch) => (
-    <ListRow
+    <MatchCard
       key={match.match_id}
-      title={matchTitle({
+      match={{
         ...match,
         home_name: names.get(match.home_team_id) ?? '',
         away_name: names.get(match.away_team_id) ?? '',
-      })}
-      subtitle={[
+      }}
+      details={[
         match.group_name ? `${t.matches.group} ${match.group_name}` : null,
         match.series_game && match.series_game > 1 ? t.playoffs.game(match.series_game) : null,
         matchWhen({ ...match, venue_name: match.venue }),
         match.status === 'scheduled' ? null : t.matches.status[match.status],
-      ]
-        .filter(Boolean)
-        .join('\n')}
+      ]}
     />
   );
 
@@ -143,7 +151,7 @@ function Leaders({ data, names }: { data: Data; names: Map<string, string> }) {
 
   return (
     <Section>
-      <ChoiceGroup
+      <Chips
         label={t.stats.category}
         value={category}
         onChange={setCategory}
