@@ -5,10 +5,11 @@ import {
   SourceSans3_700Bold,
 } from '@expo-google-fonts/source-sans-3';
 import { useFonts } from 'expo-font';
-import { Stack } from 'expo-router';
+import { Stack, type ErrorBoundaryProps } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
 import { useEffect } from 'react';
+import { AppText, Button, Screen } from '@/components/ui';
 import { t } from '@/i18n/es';
 import { useAutoSync } from '@/lib/offline';
 import { SessionProvider, useSession } from '@/lib/session';
@@ -69,7 +70,24 @@ function Navigator() {
         <Stack.Screen name="match/[id]" options={{ title: t.matches.one }} />
         <Stack.Screen name="sheet/[id]" options={{ title: t.sheet.title }} />
       </Stack.Protected>
+      {/* Open to everyone, after the others so it is never the first screen. */}
+      <Stack.Screen name="privacy" options={{ title: t.privacy.title }} />
+      <Stack.Screen name="view/index" options={{ title: t.view.title }} />
+      <Stack.Screen name="view/[slug]/index" options={{ title: '' }} />
+      <Stack.Screen name="view/[slug]/[division]" options={{ title: '' }} />
+      <Stack.Screen name="view/[slug]/team/[id]" options={{ title: t.players.title }} />
     </Stack>
+  );
+}
+
+/** Instead of a blank screen or an English error when a screen breaks. */
+export function ErrorBoundary({ retry }: ErrorBoundaryProps) {
+  return (
+    <Screen>
+      <AppText variant="heading">{t.crash.title}</AppText>
+      <AppText muted>{t.crash.help}</AppText>
+      <Button label={t.common.retry} onPress={() => void retry()} />
+    </Screen>
   );
 }
 

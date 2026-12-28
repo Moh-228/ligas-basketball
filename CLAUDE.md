@@ -19,7 +19,7 @@ Expo (última estable), React Native, TypeScript estricto, Expo Router. Supabase
 
 ## Fases terminadas
 - **1** (modelo, migraciones, RLS, datos de ejemplo): [docs/FASE-1.md](docs/FASE-1.md).
-- **2** (cuentas, ligas, anotadores, suscripción, competencias, equipos, jugadores): terminada el 2026-12-24; el usuario confirmó que funciona en Supabase real y en su iPhone. [docs/FASE-2.md](docs/FASE-2.md).
+- **2** (cuentas, ligas, anotadores, suscripción, competencias, equipos, jugadores): terminada el 2026-12-24; el usuario confirmó que funciona en Supabase real y en su iPhone. [docs/FASE-2.md](docs/FASE-2.md). El 2026-12-27 confirmó que eliminar la cuenta funciona en el proyecto real.
 - **3** (calendario, partidos, hoja digital con y sin conexión): terminada el 2026-12-25; el usuario confirmó que funciona. [docs/FASE-3.md](docs/FASE-3.md).
 - **4** (tabla, desempates, estadísticas y líderes): terminada el 2026-12-25; el usuario confirmó que funciona. [docs/FASE-4.md](docs/FASE-4.md).
 - **5** (eliminatorias): terminada el 2026-12-25; el usuario confirmó que funciona. [docs/FASE-5.md](docs/FASE-5.md).
@@ -37,14 +37,13 @@ Expo (última estable), React Native, TypeScript estricto, Expo Router. Supabase
 - Solo tema claro. Diseño en [MASTER.md](design-system/ligas-basketball/MASTER.md).
 
 ## Pendientes
-- Probar en Android, con lector de pantalla, letra grande y tableta.
-- Eliminar la cuenta en el proyecto real: el 2026-12-27 la función `delete-account` estaba activa y las migraciones al día, pero falta que el usuario haga la prueba. La función usa las claves antiguas (`SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY`); si falla, revisar eso primero.
+- Sin confirmar en dispositivo: lector de pantalla, letra grande y tableta.
 - Para publicar: servicio de correo con dominio propio.
 - Lectura de fotos y plantillas de hoja (fases 0 y 6): función futura, fuera de la primera versión (marcado en PROMPT.md el 2026-12-27, sin presupuesto para pagar cada lectura). No proponerlas hasta que el usuario las retome.
-- Iconos y pantalla de arranque: fase 7.
+- El icono y la pantalla de arranque (`tools/make-icons.mts`) solo se ven en la app compilada.
 - Al retomarla: la herramienta de la fase 0 está en [tools/phase0](tools/phase0/README.md) (6 hojas; faltan datos capturados a mano y credenciales) y debe cerrarse antes de la fase 6. Resolver además que corregir una hoja o quién jugó rehace las estadísticas desde las capturas, también en partidos leídos de una foto.
 - Formatos de las hojas FIBA 5x5 y 3x3: [docs/HOJAS-FIBA.md](docs/HOJAS-FIBA.md). El 2026-12-26 la hoja digital agregó tipos de falta y tiempos muertos; el usuario confirmó que funciona.
 - "¿Quién juega?" avisa qué equipos no tienen jugadores y el organizador va desde ahí a registrarlos (2026-12-27): falta verlo en el teléfono.
 
 ## Fase actual
-Ninguna en curso. La siguiente es la **fase 7**. El 2026-12-27 se presentó su plan y aún no está aprobado; no empezarla sin el visto bueno del usuario. Partes: (1) vista pública sin cuenta, entrando con el enlace de la liga; (2) pulido: iconos, arranque, accesibilidad, Android; (3) preparación para tiendas. Propuesto sin confirmar: vista pública solo dentro de la app y apellidos abreviados por defecto en divisiones nuevas.
+**Fase 7**, parte 1 (vista pública sin cuenta) terminada: el 2026-12-28 el usuario confirmó que funciona. Parte 2 (pulido) terminada: el 2026-12-28 el usuario confirmó que funciona en su Android físico con Expo Go (tiene iPhone y Android; no proponer emulador). Parte 3 (tiendas) preparada el 2026-12-28: falta probar en el teléfono, que el usuario compile y publique ([docs/tiendas/publicar.md](docs/tiendas/publicar.md)). Partes y verificación: [docs/FASE-7.md](docs/FASE-7.md). La vista pública vive solo dentro de la app.

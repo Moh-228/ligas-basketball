@@ -73,11 +73,11 @@ where organization_id = (select id from public.organizations where slug = 'mi-li
 - Pruebas de base de datos en PGlite y de la lógica de la app.
 - La app compila para Android.
 - El usuario confirmó que funciona en un Supabase real y en su iPhone.
+- El 2026-12-27 el usuario confirmó que eliminar la cuenta funciona en el proyecto real.
 - Las pantallas se recorrieron en el navegador, a 375 px y en horizontal, con un servidor falso. Las dependencias web no se guardaron.
 
 ## Sin comprobar
 
-- Eliminar la cuenta en el proyecto real (Edge Function `index.ts`).
 - Teléfono Android, lector de pantalla, letra grande y tableta.
 
 ## Decisiones para revisar

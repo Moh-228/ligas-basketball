@@ -1,37 +1,11 @@
 import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { DateField } from '@/components/DateField';
-import { MatchRow } from '@/components/matches';
+import { byRound, byStage, MatchRow, stageTitle } from '@/components/matches';
 import { AppText, Button, Empty, Loaded, Notice, Screen, Section } from '@/components/ui';
 import { getDivision, getLeague, listMatches, moveRound } from '@/features/api';
-import { roundsLeft } from '@/features/playoffs';
-import type { Match } from '@/features/types';
 import { t } from '@/i18n/es';
 import { useAction, useLoad } from '@/lib/hooks';
-
-function byRound(matches: Match[]) {
-  const rounds = new Map<number | null, Match[]>();
-  for (const match of matches.filter((m) => !m.series_id)) {
-    rounds.set(match.round, [...(rounds.get(match.round) ?? []), match]);
-  }
-  // Matches without a round go last.
-  return [...rounds].sort(([a], [b]) => (a ?? Infinity) - (b ?? Infinity));
-}
-
-/** Playoff matches by stage, first round first and the third place before the final. */
-function byStage(matches: Match[]) {
-  const order = (m: Match) => m.series_round! * 2 - (m.third_place ? 1 : 0);
-  const stages = new Map<number, Match[]>();
-  for (const match of matches.filter((m) => m.series_id)) {
-    stages.set(order(match), [...(stages.get(order(match)) ?? []), match]);
-  }
-  return [...stages].sort(([a], [b]) => a - b).map(([, items]) => items);
-}
-
-const stageTitle = (match: Match) =>
-  match.third_place
-    ? t.playoffs.thirdPlace
-    : t.playoffs.stages[roundsLeft(match.series_round!, match.series_rounds!)]!;
 
 export default function Schedule() {
   const { id } = useLocalSearchParams<{ id: string }>();

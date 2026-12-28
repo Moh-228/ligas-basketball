@@ -5,12 +5,18 @@ import type { Match } from '@/features/types';
 import { t } from '@/i18n/es';
 import { formatDay } from '@/lib/validation';
 
-export const matchTitle = (match: Match) =>
+type Scored = Pick<Match, 'home_name' | 'away_name' | 'home_score' | 'away_score'>;
+type Placed = Pick<
+  Match,
+  'series_round' | 'series_rounds' | 'third_place' | 'series_game'
+>;
+
+export const matchTitle = (match: Scored) =>
   match.home_score === null || match.away_score === null
     ? `${match.home_name} vs ${match.away_name}`
     : `${match.home_name} ${match.home_score} – ${match.away_score} ${match.away_name}`;
 
-export const matchWhen = (match: Match) =>
+export const matchWhen = (match: Pick<Match, 'local_date' | 'local_time' | 'venue_name'>) =>
   [
     match.local_date ? formatDay(match.local_date) : t.matches.noDate,
     match.local_time,
@@ -20,7 +26,7 @@ export const matchWhen = (match: Match) =>
     .join(' · ');
 
 /** "Semifinal · Juego 2", or nothing outside the playoffs. */
-export function playoffStage(match: Match) {
+export function playoffStage(match: Placed) {
   if (!match.series_round || !match.series_rounds) return null;
   const stage = match.third_place
     ? t.playoffs.thirdPlace
@@ -29,6 +35,31 @@ export function playoffStage(match: Match) {
     .filter(Boolean)
     .join(' · ');
 }
+
+/** Matches outside the playoffs, by round. */
+export function byRound<T extends Pick<Match, 'round' | 'series_id'>>(matches: T[]) {
+  const rounds = new Map<number | null, T[]>();
+  for (const match of matches.filter((m) => !m.series_id)) {
+    rounds.set(match.round, [...(rounds.get(match.round) ?? []), match]);
+  }
+  // Matches without a round go last.
+  return [...rounds].sort(([a], [b]) => (a ?? Infinity) - (b ?? Infinity));
+}
+
+/** Playoff matches by stage, first round first and the third place before the final. */
+export function byStage<T extends Placed & Pick<Match, 'series_id'>>(matches: T[]) {
+  const order = (m: T) => m.series_round! * 2 - (m.third_place ? 1 : 0);
+  const stages = new Map<number, T[]>();
+  for (const match of matches.filter((m) => m.series_id)) {
+    stages.set(order(match), [...(stages.get(order(match)) ?? []), match]);
+  }
+  return [...stages].sort(([a], [b]) => a - b).map(([, items]) => items);
+}
+
+export const stageTitle = (match: Placed) =>
+  match.third_place
+    ? t.playoffs.thirdPlace
+    : t.playoffs.stages[roundsLeft(match.series_round!, match.series_rounds!)]!;
 
 export const divisionName = (match: Match) =>
   `${match.competition_name} · ${match.category_name} · ${t.competition.branches[match.branch]}`;

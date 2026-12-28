@@ -24,6 +24,7 @@ import type {
   PlayoffPlan,
   Playoffs,
   RosterEntry,
+  StandingRow,
   Sheet,
   SheetClaim,
   Standings,
@@ -35,6 +36,14 @@ import type {
 import type { PlannedMatch } from './schedule';
 import type { SheetEvent } from './scoresheet';
 import type { SyncResult } from '@/lib/eventQueue';
+import type {
+  PublicDivision,
+  PublicLeader,
+  PublicMatch,
+  PublicPlayer,
+  PublicSeries,
+  PublicTeam,
+} from './publicView';
 
 export const myLeagues = async () => unwrap<League[]>(await supabase.rpc('my_leagues'));
 
@@ -570,4 +579,51 @@ export async function deleteAccount(leagueIds: string[]) {
   const { error } = await supabase.functions.invoke('delete-account', { body: { leagueIds } });
   if (error) throw error;
   await supabase.auth.signOut({ scope: 'local' });
+}
+
+// The public view: no session, only the functions that return safe columns. Lists
+// are filtered per division so a large league never passes the server's row limit.
+
+export const publicLeague = async (slug: string) =>
+  unwrap<{ name: string; timezone: string }[]>(
+    await supabase.rpc('public_league', { league_slug: slug }),
+  )[0];
+
+export const publicDivisions = async (slug: string) =>
+  unwrap<PublicDivision[]>(await supabase.rpc('public_divisions', { league_slug: slug }));
+
+export async function publicDivision(slug: string, division: string) {
+  const args = { league_slug: slug };
+  const [divisions, teams, matches, standings, series, leaders] = await Promise.all([
+    publicDivisions(slug),
+    supabase.rpc('public_teams', args).eq('division_id', division),
+    supabase.rpc('public_matches', args).eq('division_id', division),
+    supabase.rpc('public_standings', args).eq('division_id', division),
+    supabase.rpc('public_playoffs', args).eq('division_id', division),
+    supabase.rpc('public_leaders', args).eq('division_id', division),
+  ]);
+  const found = divisions.find((item) => item.division_id === division);
+  if (!found) throw new Error('public page not found');
+  return {
+    division: found,
+    teams: unwrap<PublicTeam[]>(teams),
+    matches: unwrap<PublicMatch[]>(matches),
+    standings: unwrap<Omit<StandingRow, 'name'>[]>(standings),
+    series: unwrap<PublicSeries[]>(series),
+    leaders: unwrap<PublicLeader[]>(leaders),
+  };
+}
+
+export async function publicTeam(slug: string, team: string) {
+  const args = { league_slug: slug };
+  const [teams, players] = await Promise.all([
+    supabase.rpc('public_teams', args).eq('team_id', team),
+    supabase.rpc('public_rosters', args).eq('team_id', team),
+  ]);
+  const [found] = unwrap<PublicTeam[]>(teams);
+  if (!found) throw new Error('public page not found');
+  return {
+    team: found,
+    players: unwrap<PublicPlayer[]>(players),
+  };
 }

@@ -24,7 +24,7 @@ import type { Sheet, SheetPlayer } from '@/features/types';
 import { t } from '@/i18n/es';
 import { newId, nextSequence } from '@/lib/device';
 import { byJersey } from '@/lib/validation';
-import { colors, fonts, radius, size, space } from '@/theme';
+import { colors, fonts, radius, size, space, captureFontLimit } from '@/theme';
 
 /** The player slot for baskets of someone who is not on the roster. */
 const unknown = 'unknown';
@@ -77,8 +77,10 @@ export function Board({
   /** Fixed under the capture buttons. */
   footer?: ReactNode;
 }) {
-  const { width, height } = useWindowDimensions();
+  const { width, height, fontScale } = useWindowDimensions();
   const wide = width > height && width >= 600;
+  // With large system text a fixed scoreboard would leave no room for the players.
+  const roomy = fontScale <= 1.3;
   const [team, setTeam] = useState(sheet.home.id);
   const [player, setPlayer] = useState<string>();
   const [period, setPeriod] = useState(() => Math.max(1, ...events.map((e) => e.period ?? 1)));
@@ -183,10 +185,10 @@ export function Board({
             }}
             style={({ pressed }) => [styles.side, active && styles.selected, pressed && styles.pressed]}
           >
-            <AppText variant="label" numberOfLines={1} style={ink}>
+            <AppText variant="label" numberOfLines={2} style={ink}>
               {side.name}
             </AppText>
-            <AppText variant="score" style={ink}>
+            <AppText variant="score" maxFontSizeMultiplier={captureFontLimit} style={ink}>
               {teamScore(events, side.id)}
             </AppText>
             <AppText variant="caption" style={ink}>
@@ -315,7 +317,11 @@ export function Board({
           style={({ pressed }) => [styles.undo, !onUndo && styles.disabled, pressed && styles.pressed]}
         >
           <Undo2 size={size.icon} color={colors.primary} />
-          <AppText variant="caption" style={[styles.primaryText, styles.center]}>
+          <AppText
+            variant="caption"
+            maxFontSizeMultiplier={captureFontLimit}
+            style={[styles.primaryText, styles.center]}
+          >
             {t.sheet.undo}
           </AppText>
         </Pressable>
@@ -331,7 +337,11 @@ export function Board({
           ]}
         >
           <Timer size={size.icon} color={colors.primary} />
-          <AppText variant="caption" style={[styles.primaryText, styles.center]}>
+          <AppText
+            variant="caption"
+            maxFontSizeMultiplier={captureFontLimit}
+            style={[styles.primaryText, styles.center]}
+          >
             {t.sheet.timeoutButton(timeout.used, timeout.limit)}
           </AppText>
         </Pressable>
@@ -345,7 +355,11 @@ export function Board({
           ) : (
             <History size={size.icon} color={colors.primary} />
           )}
-          <AppText variant="caption" style={[styles.primaryText, styles.center]}>
+          <AppText
+            variant="caption"
+            maxFontSizeMultiplier={captureFontLimit}
+            style={[styles.primaryText, styles.center]}
+          >
             {history ? t.sheet.hideHistory : t.sheet.history}
           </AppText>
         </Pressable>
@@ -366,9 +380,9 @@ export function Board({
     <SafeAreaView edges={['bottom', 'left', 'right']} style={[styles.screen, wide && styles.screenWide]}>
       <View style={styles.flex}>
         {/* Held sideways there is little height, so the scoreboard scrolls too. */}
-        {wide ? null : <View style={styles.fixed}>{header}</View>}
+        {wide || !roomy ? null : <View style={styles.fixed}>{header}</View>}
         <ScrollView style={styles.flex} contentContainerStyle={styles.body}>
-          {wide ? header : null}
+          {wide || !roomy ? header : null}
           {notices.map((notice) => (
             <Notice key={notice} kind="warning" message={notice} />
           ))}
@@ -406,6 +420,9 @@ function IconButton({
   );
 }
 
+const useTileWidth = () =>
+  size.player * Math.min(Math.max(useWindowDimensions().fontScale, 1), captureFontLimit);
+
 function OtherTile({
   label,
   selected,
@@ -415,12 +432,18 @@ function OtherTile({
   selected: boolean;
   onPress: () => void;
 }) {
+  const tile = useTileWidth();
   return (
     <Pressable
       accessibilityRole="radio"
       accessibilityState={{ checked: selected }}
       onPress={onPress}
-      style={({ pressed }) => [styles.tile, selected && styles.selected, pressed && styles.pressed]}
+      style={({ pressed }) => [
+        styles.tile,
+        { width: tile },
+        selected && styles.selected,
+        pressed && styles.pressed,
+      ]}
     >
       <AppText variant="label" style={[styles.center, selected && styles.onPrimary]}>
         {label}
@@ -452,7 +475,11 @@ function CaptureButton({
       onPress={onPress}
       style={({ pressed }) => [styles.capture, disabled && styles.disabled, pressed && styles.pressed]}
     >
-      <AppText variant={small ? 'label' : 'heading'} style={[styles.onPrimary, styles.center]}>
+      <AppText
+        variant={small ? 'label' : 'heading'}
+        maxFontSizeMultiplier={captureFontLimit}
+        style={[styles.onPrimary, styles.center]}
+      >
         {label}
       </AppText>
     </Pressable>
@@ -473,18 +500,24 @@ function PlayerTile({
   onPress: () => void;
 }) {
   const ink = selected ? styles.onPrimary : null;
+  const tile = useTileWidth();
   return (
     <Pressable
       accessibilityRole="radio"
       accessibilityState={{ checked: selected }}
       accessibilityLabel={`${player.jersey} ${player.name}, ${t.sheet.line(line.points, line.fouls)}${out ? `, ${t.sheet.out}` : ''}`}
       onPress={onPress}
-      style={({ pressed }) => [styles.tile, selected && styles.selected, pressed && styles.pressed]}
+      style={({ pressed }) => [
+        styles.tile,
+        { width: tile },
+        selected && styles.selected,
+        pressed && styles.pressed,
+      ]}
     >
       <AppText variant="title" style={ink}>
         {player.jersey}
       </AppText>
-      <AppText variant="caption" numberOfLines={1} style={ink}>
+      <AppText variant="caption" numberOfLines={2} style={[ink, styles.center]}>
         {player.name}
       </AppText>
       <AppText variant="caption" style={[ink, { fontFamily: fonts.bold }]}>

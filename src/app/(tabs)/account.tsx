@@ -1,3 +1,4 @@
+import { router } from 'expo-router';
 import { useState } from 'react';
 import {
   AppText,
@@ -84,6 +85,7 @@ export default function Account() {
           onPress={() => void supabase.auth.signOut()}
         />
       )}
+      <Button kind="secondary" label={t.privacy.title} onPress={() => router.push('/privacy')} />
       <Notice kind="error" message={error} />
       {deleting ? (
         <Section title={t.account.delete}>

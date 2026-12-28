@@ -1,4 +1,5 @@
 import { router, Stack, useLocalSearchParams } from 'expo-router';
+import { Share } from 'react-native';
 import { AppText, Button, Empty, ListRow, Loaded, Notice, Screen, Section } from '@/components/ui';
 import { getLeague, getSubscription, listCompetitions } from '@/features/api';
 import type { Subscription } from '@/features/types';
@@ -71,6 +72,19 @@ export default function LeagueHome() {
                 {subscription ? (
                   <ListRow title={t.league.subscription} subtitle={describe(subscription)} />
                 ) : null}
+              </Section>
+              <Section>
+                <AppText muted>{t.view.publicLink(league.slug)}</AppText>
+                <Button
+                  kind="secondary"
+                  label={t.view.share}
+                  onPress={() =>
+                    // Without a share sheet, the link is still written above.
+                    void Share.share({
+                      message: t.view.shareMessage(league.name, league.slug),
+                    }).catch(() => undefined)
+                  }
+                />
               </Section>
             </>
           );

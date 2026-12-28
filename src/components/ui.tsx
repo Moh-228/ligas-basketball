@@ -359,6 +359,7 @@ const styles = StyleSheet.create({
     minHeight: size.touch,
     justifyContent: 'center',
     paddingHorizontal: space.lg,
+    paddingVertical: space.sm,
     borderRadius: radius.control,
     borderWidth: 1,
     borderColor: colors.border,

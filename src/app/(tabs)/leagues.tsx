@@ -65,6 +65,7 @@ export default function Leagues() {
       <Section>
         <Button label={t.leagues.create} onPress={() => router.push('/create-league')} />
         <Button kind="secondary" label={t.leagues.join} onPress={() => router.push('/join')} />
+        <Button kind="secondary" label={t.view.title} onPress={() => router.push('/view')} />
       </Section>
     </Screen>
   );

@@ -31,7 +31,8 @@ export function BracketView({
   reload,
 }: {
   bracket: NonNullable<Playoffs['bracket']>;
-  reload: Reload;
+  /** Absent in the public view, where nothing opens or changes. */
+  reload?: Reload;
 }) {
   const rounds = Math.log2(bracket.size);
   // A seed that is in no first-round series has a bye.
@@ -100,7 +101,7 @@ function Series({
 }: {
   series: PlayoffSeries;
   length: number;
-  reload: Reload;
+  reload?: Reload;
 }) {
   const winner = winnerName(series);
   return (
@@ -123,7 +124,7 @@ function Series({
           ]
             .filter(Boolean)
             .join(' · ')}
-          onPress={() => router.push(`/match/${match.match_id}`)}
+          onPress={reload ? () => router.push(`/match/${match.match_id}`) : undefined}
         />
       ))}
       {winner ? (
@@ -132,7 +133,7 @@ function Series({
         </AppText>
       ) : null}
       {series.needs_review ? <Notice kind="warning" message={p.review} /> : null}
-      {series.can_decide ? <Decide series={series} reload={reload} /> : null}
+      {series.can_decide && reload ? <Decide series={series} reload={reload} /> : null}
     </View>
   );
 }

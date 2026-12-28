@@ -1,9 +1,10 @@
+import { router } from 'expo-router';
 import { useState } from 'react';
 import { AppText, Button, Field, Notice, Screen, Section } from '@/components/ui';
 import { t } from '@/i18n/es';
 import { useAction } from '@/lib/hooks';
 import { isConfigured, supabase } from '@/lib/supabase';
-import { isEmail } from '@/lib/validation';
+import { isEmail, isReviewEmail } from '@/lib/validation';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { View } from 'react-native';
 
@@ -14,10 +15,13 @@ export default function SignIn() {
   const [invalid, setInvalid] = useState<string>();
   const { run, busy, error } = useAction();
   const insets = useSafeAreaInsets();
+  // Store reviewers cannot receive the email code, so their account has a password.
+  const reviewer = isReviewEmail(email);
 
   const sendCode = () => {
     if (!isEmail(email)) return setInvalid(t.auth.invalidEmail);
     setInvalid(undefined);
+    if (reviewer) return setSent(true);
     void run(async () => {
       const { error } = await supabase.auth.signInWithOtp({ email: email.trim() });
       if (error) throw error;
@@ -27,11 +31,9 @@ export default function SignIn() {
 
   const verify = () =>
     void run(async () => {
-      const { error } = await supabase.auth.verifyOtp({
-        email: email.trim(),
-        token: code.trim(),
-        type: 'email',
-      });
+      const { error } = reviewer
+        ? await supabase.auth.signInWithPassword({ email: email.trim(), password: code })
+        : await supabase.auth.verifyOtp({ email: email.trim(), token: code.trim(), type: 'email' });
       if (error) throw error;
     });
 
@@ -48,12 +50,14 @@ export default function SignIn() {
             <>
               <AppText muted>{email.trim()}</AppText>
               <Field
-                label={t.auth.code}
+                label={reviewer ? t.auth.password : t.auth.code}
                 value={code}
                 onChangeText={setCode}
-                keyboardType="number-pad"
-                autoComplete="one-time-code"
-                textContentType="oneTimeCode"
+                secureTextEntry={reviewer}
+                autoCapitalize="none"
+                keyboardType={reviewer ? 'default' : 'number-pad'}
+                autoComplete={reviewer ? 'current-password' : 'one-time-code'}
+                textContentType={reviewer ? 'password' : 'oneTimeCode'}
                 onSubmitEditing={verify}
               />
               <Notice kind="error" message={error} />
@@ -85,6 +89,8 @@ export default function SignIn() {
             </>
           )}
         </Section>
+        <Button kind="secondary" label={t.view.title} onPress={() => router.push('/view')} />
+        <Button kind="secondary" label={t.privacy.title} onPress={() => router.push('/privacy')} />
       </Screen>
     </View>
   );

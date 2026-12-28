@@ -11,6 +11,7 @@ export const isNetworkError = (error: unknown) => network.test(messageOf(error))
 
 const rules: [RegExp, string][] = [
   [network, t.errors.offline],
+  [/public page not found/i, t.errors.notFound],
   [/error sending .*(email|mail)|email address not authorized/i, t.errors.emailNotSent],
   [/invalid invitation/i, t.errors.invitation],
   [/read only/i, t.errors.readOnly],

@@ -18,6 +18,7 @@ export const t = {
     notConfigured: 'Falta configurar la conexión. Copia .env.example como .env y reinicia la app.',
   },
   auth: {
+    password: 'Contraseña',
     title: 'Ligas Basketball',
     subtitle: 'Entra con tu correo. Te enviamos un código.',
     email: 'Correo',
@@ -26,6 +27,80 @@ export const t = {
     verify: 'Entrar',
     changeEmail: 'Usar otro correo',
     invalidEmail: 'Escribe un correo válido.',
+  },
+  crash: {
+    title: 'Algo salió mal',
+    help: 'Tus capturas guardadas en el teléfono no se pierden.',
+    notFound: 'Esta pantalla no existe.',
+    home: 'Ir al inicio',
+  },
+  privacy: {
+    title: 'Aviso de privacidad',
+    updated: 'Última actualización: 28 de diciembre de 2026',
+    sections: (responsible: string, contact: string) => [
+      {
+        title: 'Responsable',
+        body: `${responsible} es responsable de los datos personales que se tratan en Ligas Basketball. Contacto: ${contact}.`,
+      },
+      {
+        title: 'Qué datos guardamos',
+        body: 'De quien tiene cuenta: su correo y el nombre que muestra. De los jugadores: nombre, apellido, número, equipo, asistencia y estadísticas, y una foto si el organizador la agrega. No pedimos fecha de nacimiento, teléfono, dirección ni ubicación, y no hay publicidad ni rastreo.',
+      },
+      {
+        title: 'Para qué',
+        body: 'Para dar acceso a la app, organizar ligas y torneos, anotar partidos y publicar calendarios, resultados, tablas y estadísticas.',
+      },
+      {
+        title: 'Qué ve el público',
+        body: 'Cualquier persona con el código de una liga puede ver sin cuenta sus equipos, partidos, tablas y el número, nombre y estadísticas de sus jugadores. El organizador puede mostrar solo la inicial del apellido. Las fotos no se muestran al público y los correos tampoco.',
+      },
+      {
+        title: 'Menores de edad',
+        body: 'Las ligas pueden tener jugadores menores. El organizador que los registra es responsable de contar con el permiso de su madre, padre o tutor, sobre todo para agregar una foto.',
+      },
+      {
+        title: 'Con quién se comparten',
+        body: 'No vendemos datos. Se guardan en Supabase, que nos presta el servicio de base de datos, cuentas y archivos, y los códigos de acceso se envían con un servicio de correo.',
+      },
+      {
+        title: 'Tus derechos',
+        body: `Puedes pedir acceso, corrección, cancelación u oposición al uso de tus datos, o de los de un menor a tu cargo, escribiendo a ${contact}. También puedes dirigirte al organizador de tu liga.`,
+      },
+      {
+        title: 'Eliminar tu cuenta',
+        body: `En la app: pestaña Cuenta, "Eliminar mi cuenta". Si no tienes la app, escribe a ${contact} desde el correo de tu cuenta. Se borra tu acceso; las capturas que hiciste en ligas de otros se conservan. Si organizas una liga, puedes pasarla a otra persona o se elimina con sus datos.`,
+      },
+      {
+        title: 'Cambios',
+        body: 'Si este aviso cambia, publicaremos aquí la versión nueva con su fecha.',
+      },
+    ],
+  },
+  view: {
+    title: 'Ver una liga',
+    link: 'Enlace de la liga',
+    linkHelp: 'Pídelo a quien organiza. No necesitas cuenta.',
+    open: 'Ver liga',
+    invalid: 'Escribe el enlace de la liga.',
+    notFound: 'No encontramos una liga con ese enlace.',
+    followed: 'Ligas que has visto',
+    forget: 'Quitar de mis ligas vistas',
+    noDivisions: 'Esta liga aún no tiene competencias.',
+    section: 'Sección',
+    sections: {
+      calendar: 'Calendario',
+      standings: 'Tabla',
+      bracket: 'Llaves',
+      leaders: 'Líderes',
+      teams: 'Equipos',
+    },
+    noMatches: 'Aún no hay partidos.',
+    noStandings: 'Aún no hay tabla.',
+    number: (n: string) => `Número ${n}`,
+    share: 'Compartir vista pública',
+    publicLink: (slug: string) => `Enlace público: ${slug}`,
+    shareMessage: (league: string, slug: string) =>
+      `Sigue ${league} en Ligas Basketball: abre la app, toca "Ver una liga" y escribe: ${slug}`,
   },
   leagues: {
     title: 'Mis ligas',
@@ -536,6 +611,7 @@ export const t = {
       `Lugar ${position}, ${name}, ${team}: ${value}`,
   },
   errors: {
+    notFound: 'No encontramos esto. Puede que lo hayan borrado.',
     tieChanged: 'El empate cambió. Revisa la tabla y vuelve a intentarlo.',
     tied: 'No puede terminar empatado.',
     otherPhone: 'Otro teléfono está capturando este partido.',
