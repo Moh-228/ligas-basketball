@@ -4,6 +4,7 @@ import {
   AppText,
   Button,
   ChoiceGroup,
+  ConfirmButton,
   Disclosure,
   Empty,
   Field,
@@ -17,6 +18,7 @@ import { useToast } from '@/components/Toast';
 import { Panel } from '@/components/Panel';
 import {
   createDivision,
+  deleteCompetition,
   getCompetition,
   getLeague,
   listCategories,
@@ -70,6 +72,7 @@ export default function CompetitionScreen() {
                     onCreated={query.reload}
                   />
                   <Rules competition={competition} />
+                  <Remove id={competition.id} divisions={divisions.length} />
                 </>
               ) : null}
             </>
@@ -77,6 +80,28 @@ export default function CompetitionScreen() {
         }}
       </Loaded>
     </Screen>
+  );
+}
+
+function Remove({ id, divisions }: { id: string; divisions: number }) {
+  const { run, busy, error } = useAction();
+  const toast = useToast();
+  return (
+    <Section>
+      <ConfirmButton
+        label={t.competition.remove}
+        warning={t.competition.removeWarning(divisions)}
+        busy={busy}
+        onConfirm={() =>
+          void run(async () => {
+            await deleteCompetition(id);
+            toast(t.common.deleted);
+            router.back();
+          })
+        }
+      />
+      <Notice kind="error" message={error} />
+    </Section>
   );
 }
 

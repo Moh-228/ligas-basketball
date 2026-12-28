@@ -71,6 +71,18 @@ export const sun: Palette = {
   onWarning: '#422006',
 };
 
+/**
+ * The printed scoresheet. As on paper, periods 1 and 3 are written in one color
+ * and periods 2, 4 and overtimes in another.
+ */
+export const paper = {
+  page: '#FFFFFF',
+  ink: '#000000',
+  shade: '#E2E8F0',
+  odd: '#9F1239',
+  even: '#1E3A8A',
+};
+
 /** The app's theme, for what does not follow the scoresheet's sun mode. */
 export const colors = dark;
 

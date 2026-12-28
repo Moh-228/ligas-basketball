@@ -25,6 +25,7 @@ import {
   forfeitMatch,
   getDivision,
   getHeld,
+  getSheet,
   getLeague,
   listMatches,
   listMembers,
@@ -37,6 +38,7 @@ import type { HeldVersion, League, Match, Member, Team, Venue } from '@/features
 import { t } from '@/i18n/es';
 import { useAction, useLoad } from '@/lib/hooks';
 import { useSession } from '@/lib/session';
+import { shareScoresheet } from '@/lib/shareScoresheet';
 import { isPositiveInteger } from '@/lib/validation';
 
 interface Data {
@@ -120,6 +122,7 @@ function Detail({ division, league, match, held, form, reload }: Data & { reload
       {match && mayScore && sheetLabel ? (
         <Button label={sheetLabel} onPress={() => router.push(`/sheet/${match.match_id}`)} />
       ) : null}
+      {match && mayScore ? <Download match={match} /> : null}
       {match && held.length > 0 ? (
         <HeldReview match={match} held={held} writable={league.writable} reload={reload} />
       ) : null}
@@ -140,6 +143,27 @@ function Detail({ division, league, match, held, form, reload }: Data & { reload
         <Delete match={match} />
       ) : null}
     </>
+  );
+}
+
+/** The sheet as the server has it, as a PDF to save or send. */
+function Download({ match }: { match: Match }) {
+  const { run, busy, error } = useAction();
+  return (
+    <Section>
+      <Button
+        kind="secondary"
+        label={t.pdf.download}
+        busy={busy}
+        onPress={() =>
+          void run(async () => shareScoresheet(match, await getSheet(match.match_id)))
+        }
+      />
+      <AppText variant="caption" muted>
+        {t.pdf.help}
+      </AppText>
+      <Notice kind="error" message={error} />
+    </Section>
   );
 }
 

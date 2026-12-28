@@ -309,6 +309,16 @@ export async function createVenue(org: string, name: string) {
   unwrap(await supabase.from('venues').insert({ organization_id: org, name }));
 }
 
+// Fails while a division uses it.
+export async function deleteCategory(id: string) {
+  unwrap(await supabase.from('categories').delete().eq('id', id).select('id').single());
+}
+
+// Takes its divisions, teams, matches, results and statistics with it.
+export async function deleteCompetition(id: string) {
+  unwrap(await supabase.from('competitions').delete().eq('id', id).select('id').single());
+}
+
 export async function deleteVenue(id: string) {
   unwrap(await supabase.from('venues').delete().eq('id', id).select('id').single());
 }

@@ -25,5 +25,10 @@ test('database errors become actionable Spanish messages', () => {
   assert.equal(errorMessage(duplicate('organizations_slug_key')), t.errors.slugTaken);
   assert.equal(errorMessage(new TypeError('Network request failed')), t.errors.offline);
   assert.equal(errorMessage({ message: 'Error sending confirmation email' }), t.errors.emailNotSent);
+  assert.equal(
+    errorMessage({ message: 'violates foreign key constraint "divisions_organization_id_category_id_fkey"' }),
+    t.errors.categoryInUse,
+  );
+  assert.equal(errorMessage({ message: 'Not allowed to read file under given URL.' }), t.pdf.failed);
   assert.equal(errorMessage('boom'), t.errors.generic);
 });

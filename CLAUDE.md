@@ -37,6 +37,7 @@ Expo (última estable), React Native, TypeScript estricto, Expo Router. Supabase
 - Tema oscuro en toda la app; la hoja digital tiene además un modo claro de alto contraste para el sol (2026-12-28, sustituye a "solo tema claro"). Rediseño en [docs/REDISENO.md](docs/REDISENO.md), por partes; manda [MASTER.md](design-system/ligas-basketball/MASTER.md).
 
 ## Pendientes
+- Agregado el 2026-12-28 (el usuario confirmó que el PDF se descarga; falta confirmar el borrado): borrar categorías sin uso y competencias (con confirmación), y hoja del partido en PDF (`src/lib/scoresheetHtml.ts`, con `expo-print`, `expo-sharing` y `expo-file-system`; en Expo Go hay que reescribir el PDF en `Paths.cache` antes de compartirlo). Borrar ligas no está hecho: solo se borran al eliminar la cuenta.
 - Sin confirmar en dispositivo: lector de pantalla, letra grande y tableta.
 - Para publicar: servicio de correo con dominio propio.
 - Lectura de fotos y plantillas de hoja (fases 0 y 6): función futura, fuera de la primera versión (marcado en PROMPT.md el 2026-12-27, sin presupuesto para pagar cada lectura). No proponerlas hasta que el usuario las retome.

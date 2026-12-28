@@ -12,6 +12,9 @@ export const isNetworkError = (error: unknown) => network.test(messageOf(error))
 const rules: [RegExp, string][] = [
   [network, t.errors.offline],
   [/public page not found/i, t.errors.notFound],
+  // Before "not allowed": a phone refusing a file says nothing about the league.
+  [/read file under given url|access to the provided file/i, t.pdf.failed],
+  [/compartir archivos/i, t.pdf.unavailable],
   [/error sending .*(email|mail)|email address not authorized/i, t.errors.emailNotSent],
   [/invalid invitation/i, t.errors.invitation],
   [/read only/i, t.errors.readOnly],
@@ -34,6 +37,7 @@ const rules: [RegExp, string][] = [
   [/delete the schedule/i, t.errors.groupsLocked],
   [/scorer has no access/i, t.errors.scorerNoAccess],
   [/matches_organization_id_venue_id/i, t.errors.venueInUse],
+  [/divisions_organization_id_category_id/i, t.errors.categoryInUse],
   [/duplicate key/i, t.errors.duplicate],
   [/token has expired|otp|invalid token/i, t.errors.auth],
   [/rate limit|too many/i, t.errors.rateLimit],
