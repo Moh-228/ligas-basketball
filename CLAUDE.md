@@ -29,7 +29,7 @@ Expo (última estable), React Native, TypeScript estricto, Expo Router. Supabase
 - Acceso con código por correo (OTP), sin contraseña. Supabase necesita SMTP propio y `{{ .Token }}` en las plantillas "Confirm sign up" y "Magic link or OTP".
 - La invitación no envía correo: se comparte el código (vence en 7 días) o la persona la ve al entrar.
 - Prueba gratis de 30 días, solo en la primera liga del organizador. Una suscripción activa vencida tiene 7 días de margen antes de quedar en solo lectura.
-- La suscripción se activa a mano con SQL; no hay pantalla de administrador.
+- La suscripción la activa el administrador de la plataforma en la app (2026-12-29). Administrador: cuenta en `platform_admins`, puesta solo con SQL; tiene permisos de organizador en todas las ligas ([docs/ADMINISTRADOR.md](docs/ADMINISTRADOR.md)).
 - Una liga solo se transfiere a un anotador activo.
 - Rutas en `src/app/`; lógica en `src/features` y `src/lib`.
 - Pruebas de base de datos con PGlite (no requieren Docker). Comandos de Supabase contra el proyecto real con `--remote`.
@@ -37,6 +37,7 @@ Expo (última estable), React Native, TypeScript estricto, Expo Router. Supabase
 - Tema oscuro en toda la app; la hoja digital tiene además un modo claro de alto contraste para el sol (2026-12-28, sustituye a "solo tema claro"). Rediseño en [docs/REDISENO.md](docs/REDISENO.md), por partes; manda [MASTER.md](design-system/ligas-basketball/MASTER.md).
 
 ## Pendientes
+- 2026-12-29: corregido el PDF de la hoja en iPhone (salía al 80 % y sin líneas) y agregada la administración (usuarios y ligas). Falta: `npx supabase db push`, nombrar al administrador, probar en el proyecto real y ver el PDF en iPhone.
 - Agregado el 2026-12-28 (el usuario confirmó que el PDF se descarga; falta confirmar el borrado): borrar categorías sin uso y competencias (con confirmación), y hoja del partido en PDF (`src/lib/scoresheetHtml.ts`, con `expo-print`, `expo-sharing` y `expo-file-system`; en Expo Go hay que reescribir el PDF en `Paths.cache` antes de compartirlo). Borrar ligas no está hecho: solo se borran al eliminar la cuenta.
 - Sin confirmar en dispositivo: lector de pantalla, letra grande y tableta.
 - Para publicar: servicio de correo con dominio propio.

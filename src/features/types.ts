@@ -12,6 +12,36 @@ export interface League {
   writable: boolean;
 }
 
+/** The caller's own account. */
+export interface AccountState {
+  admin: boolean;
+  disabled: boolean;
+}
+
+export interface AdminUser {
+  user_id: string;
+  email: string | null;
+  display_name: string;
+  created_at: string;
+  disabled: boolean;
+  admin: boolean;
+  /** The leagues they organize. */
+  leagues: { id: string; name: string }[];
+  scoring: number;
+}
+
+export interface AdminLeague {
+  organization_id: string;
+  name: string;
+  slug: string;
+  organizer_email: string | null;
+  status: Subscription['status'] | null;
+  ends_at: string | null;
+  competitions: number;
+  teams: number;
+  matches: number;
+}
+
 export interface PendingInvitation {
   invitation_id: string;
   league_name: string;

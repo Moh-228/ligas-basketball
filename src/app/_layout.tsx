@@ -8,14 +8,16 @@ import { useFonts } from 'expo-font';
 import { DarkTheme, Stack, ThemeProvider, type ErrorBoundaryProps } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
-import { useEffect } from 'react';
-import { StyleSheet } from 'react-native';
+import { useEffect, useState } from 'react';
+import { AppState, StyleSheet } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { ToastProvider } from '@/components/Toast';
 import { AppText, Button, Screen } from '@/components/ui';
+import { myAccount } from '@/features/api';
 import { t } from '@/i18n/es';
 import { useAutoSync } from '@/lib/offline';
 import { SessionProvider, useSession } from '@/lib/session';
+import { supabase } from '@/lib/supabase';
 import { colors, fonts } from '@/theme';
 
 void SplashScreen.preventAutoHideAsync();
@@ -33,6 +35,28 @@ const navigationTheme = {
   },
 };
 
+/** Without network nothing is known, and scoring goes on. */
+function useDisabled(userId: string | undefined) {
+  const [disabled, setDisabled] = useState(false);
+  useEffect(() => {
+    setDisabled(false);
+    if (!userId) return;
+    let current = true;
+    const check = () =>
+      void myAccount().then(
+        (account) => current && setDisabled(account.disabled),
+        () => undefined,
+      );
+    check();
+    const listener = AppState.addEventListener('change', (state) => state === 'active' && check());
+    return () => {
+      current = false;
+      listener.remove();
+    };
+  }, [userId]);
+  return disabled;
+}
+
 function Navigator() {
   const { session, loading } = useSession();
   const [fontsLoaded, fontError] = useFonts({
@@ -43,12 +67,23 @@ function Navigator() {
   });
   const ready = !loading && (fontsLoaded || Boolean(fontError));
   useAutoSync();
+  const disabled = useDisabled(session?.user.id);
 
   useEffect(() => {
     if (ready) void SplashScreen.hideAsync();
   }, [ready]);
 
   if (!ready) return null;
+
+  if (session && disabled) {
+    return (
+      <Screen>
+        <AppText variant="heading">{t.admin.disabledTitle}</AppText>
+        <AppText muted>{t.admin.disabledHelp}</AppText>
+        <Button label={t.account.signOut} onPress={() => void supabase.auth.signOut()} />
+      </Screen>
+    );
+  }
 
   return (
     <Stack
@@ -65,6 +100,7 @@ function Navigator() {
       {/* Without redirectTo the router opens the first free file by name, which is privacy. */}
       <Stack.Protected guard={Boolean(session)} redirectTo={{ name: 'sign-in' }}>
         <Stack.Screen name="(tabs)" options={{ headerShown: false, title: t.common.back }} />
+        <Stack.Screen name="admin" options={{ title: t.admin.title }} />
         <Stack.Screen name="create-league" options={{ title: t.leagues.create }} />
         <Stack.Screen name="join" options={{ title: t.leagues.join }} />
         <Stack.Screen name="league/[id]/index" options={{ title: '' }} />

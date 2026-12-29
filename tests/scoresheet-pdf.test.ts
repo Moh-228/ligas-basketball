@@ -66,3 +66,11 @@ test('the file is named after the match, without characters a phone may refuse',
   const name = scoresheetFileName({ ...match, home_name: 'Peñón / "A"', away_name: 'Toros' });
   assert.equal(name, 'Hoja-Penon-A-Toros-2027-01-10.pdf');
 });
+
+test('on iOS every size is in pixels and no line is thinner than one', () => {
+  const html = scoresheetHtml(match, sheet, true);
+  assert.ok(!/\dvw/.test(html));
+  assert.ok(html.includes('border: 1.00px solid'));
+  assert.ok(!/ 0\.\d+px/.test(html));
+  assert.ok(/\dvw/.test(scoresheetHtml(match, sheet)));
+});

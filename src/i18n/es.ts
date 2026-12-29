@@ -43,7 +43,7 @@ export const t = {
   },
   privacy: {
     title: 'Aviso de privacidad',
-    updated: 'Última actualización: 28 de diciembre de 2026',
+    updated: 'Última actualización: 29 de diciembre de 2026',
     sections: (responsible: string, contact: string) => [
       {
         title: 'Responsable',
@@ -67,7 +67,7 @@ export const t = {
       },
       {
         title: 'Con quién se comparten',
-        body: 'No vendemos datos. Se guardan en Supabase, que nos presta el servicio de base de datos, cuentas y archivos, y los códigos de acceso se envían con un servicio de correo.',
+        body: 'No vendemos datos. Se guardan en Supabase, que nos presta el servicio de base de datos, cuentas y archivos, y los códigos de acceso se envían con un servicio de correo. Quien administra la plataforma puede ver las cuentas y ligas para dar soporte y moderar, y puede desactivarlas o eliminarlas.',
       },
       {
         title: 'Tus derechos',
@@ -243,6 +243,43 @@ export const t = {
     deleteConfirm: 'Eliminar cuenta y ligas listadas',
     deleteConfirmOnly: 'Eliminar cuenta',
     deleteWarning: 'Esta acción es permanente.',
+  },
+  admin: {
+    title: 'Administración',
+    section: 'Qué administrar',
+    users: 'Usuarios',
+    leagues: 'Ligas',
+    search: 'Buscar',
+    userHelp: 'Por correo o nombre. Se muestran hasta 50.',
+    leagueHelp: 'Por nombre, enlace o correo del organizador. Se muestran hasta 50.',
+    noResults: 'No hay resultados.',
+    adminTag: 'Administrador',
+    disabledTag: 'Desactivada',
+    organizes: (names: string) => `Organiza: ${names}`,
+    scoring: (leagues: number) => `Anotador en ${leagues} liga(s)`,
+    protected: 'Las cuentas de administrador no se pueden desactivar ni eliminar desde la app.',
+    disable: 'Desactivar cuenta',
+    disableWarning: 'No podrá entrar ni ver sus ligas hasta que la actives. No se borra nada.',
+    enable: 'Activar cuenta',
+    deleteUser: 'Eliminar cuenta',
+    deleteUserWarning: (names: string) =>
+      names
+        ? `Se borran la cuenta y sus ligas (${names}) con todos sus datos. No se puede deshacer.`
+        : 'Se borra la cuenta. Sus capturas en otras ligas se conservan. No se puede deshacer.',
+    organizer: (email: string) => `Organizador: ${email}`,
+    counts: (competitions: number, teams: number, matches: number) =>
+      `${competitions} competencias · ${teams} equipos · ${matches} partidos`,
+    open: 'Abrir y editar la liga',
+    openHelp: 'Dentro de la liga puedes cambiar o borrar competencias, equipos y partidos.',
+    addMonth: 'Activar 1 mes más',
+    addYear: 'Activar 1 año más',
+    expire: 'Terminar suscripción',
+    expireWarning: 'La liga queda en solo lectura desde ahora.',
+    deleteLeague: 'Eliminar liga',
+    deleteLeagueWarning:
+      'Se borran la liga, sus competencias, equipos, jugadores, partidos y fotos. No se puede deshacer.',
+    disabledTitle: 'Tu cuenta está desactivada',
+    disabledHelp: 'Escribe a quien administra la app para recuperarla.',
   },
   tabs: { matches: 'Partidos', leagues: 'Ligas', account: 'Cuenta' },
   matches: {

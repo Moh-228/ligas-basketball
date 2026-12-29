@@ -17,6 +17,7 @@ import {
   deletionPreview,
   getDisplayName,
   listMembers,
+  myAccount,
   setDisplayName,
   transferLeague,
 } from '@/features/api';
@@ -44,6 +45,8 @@ export default function Account() {
     );
   }, userId);
   const { run, busy, error } = useAction();
+  // Its failure only hides the administration button.
+  const account = useLoad(myAccount, userId);
   const unsent = useOffline().hasUnsent();
 
   return (
@@ -83,6 +86,9 @@ export default function Account() {
           onPress={() => void supabase.auth.signOut()}
         />
       )}
+      {account.data?.admin ? (
+        <Button kind="secondary" label={t.admin.title} onPress={() => router.push('/admin')} />
+      ) : null}
       <Button kind="secondary" label={t.privacy.title} onPress={() => router.push('/privacy')} />
       <Notice kind="error" message={error} />
       {deleting ? (

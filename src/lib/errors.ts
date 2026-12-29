@@ -16,6 +16,7 @@ const rules: [RegExp, string][] = [
   [/read file under given url|access to the provided file/i, t.pdf.failed],
   [/compartir archivos/i, t.pdf.unavailable],
   [/error sending .*(email|mail)|email address not authorized/i, t.errors.emailNotSent],
+  [/user is banned|account disabled/i, t.admin.disabledTitle],
   [/invalid invitation/i, t.errors.invitation],
   [/read only/i, t.errors.readOnly],
   [/row-level security|permission denied|not allowed/i, t.errors.forbidden],

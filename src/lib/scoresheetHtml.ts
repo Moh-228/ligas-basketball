@@ -1,7 +1,7 @@
 // The match as a printable sheet, laid out like the FIBA 5x5 and 3x3 sheets.
 // What the app does not record is left blank to be filled by hand.
-// Sizes are in vw (parts of the page width): Android and iOS measure pixels
-// differently when printing, and this comes out the same on both.
+// Sizes are written in vw (hundredths of the page width). Android prints them as
+// they are; iOS needs them in pixels (see `forIos`).
 import { activeEvents, isCoachFoul, type SheetEvent } from '../features/scoresheet.ts';
 import type { Match, Sheet, SheetPlayer } from '../features/types.ts';
 import { t } from '../i18n/es.ts';
@@ -349,6 +349,19 @@ const styles = `
   .strong td { font-weight: bold; font-size: 1.7vw; height: 3vw; }
 `;
 
+/**
+ * iOS lays the page out 1.25 times wider than the paper (612 -> 765 px) but keeps
+ * vw on the narrower web view, so everything came out at 80 %. It also drops
+ * borders thinner than a pixel. A little under 7.65 leaves room for those
+ * thicker borders, so the sheet stays on one page.
+ */
+const iosUnit = 7.4;
+
+const forIos = (css: string) =>
+  `${css.replace(/([\d.]+)vw/g, (_, size: string) => `${Math.max(1, Number(size) * iosUnit).toFixed(2)}px`)}
+  body { margin: 0 auto; }
+`;
+
 const day = (date: string | null) => (date ? date.split('-').reverse().join('/') : '');
 
 /** Such as "Hoja-Halcones-Toros-2027-01-10.pdf": only what any phone accepts. */
@@ -362,7 +375,7 @@ export const scoresheetFileName = (match: Match) =>
     .replace(/^-|-$/g, '')
     .slice(0, 100)}.pdf`;
 
-export function scoresheetHtml(match: Match, sheet: Sheet) {
+export function scoresheetHtml(match: Match, sheet: Sheet, ios = false) {
   const data = read(sheet);
   const finished = match.status === 'finished';
   const three = sheet.modality === '3x3';
@@ -393,7 +406,7 @@ export function scoresheetHtml(match: Match, sheet: Sheet) {
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>${p.title}</title>
-<style>${styles}</style>
+<style>${ios ? forIos(styles) : styles}</style>
 </head>
 <body>
   <header>

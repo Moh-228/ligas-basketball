@@ -2,6 +2,9 @@
 // screens only hide what would be refused.
 import { supabase, unwrap } from '@/lib/supabase';
 import type {
+  AccountState,
+  AdminLeague,
+  AdminUser,
   HeldVersion,
   Branch,
   Category,
@@ -48,7 +51,9 @@ import type {
 export const myLeagues = async () => unwrap<League[]>(await supabase.rpc('my_leagues'));
 
 export async function getLeague(id: string) {
-  const league = (await myLeagues()).find((item) => item.organization_id === id);
+  let league = (await myLeagues()).find((item) => item.organization_id === id);
+  // A platform admin opens leagues they do not belong to.
+  league ??= unwrap<League[]>(await supabase.rpc('my_leagues', { league: id }))[0];
   // A revoked scorer no longer finds the league.
   if (!league) throw new Error('not allowed');
   return league;
@@ -589,6 +594,46 @@ export async function deleteAccount(leagueIds: string[]) {
   const { error } = await supabase.functions.invoke('delete-account', { body: { leagueIds } });
   if (error) throw error;
   await supabase.auth.signOut({ scope: 'local' });
+}
+
+// Administration -----------------------------------------------------------------
+
+export const myAccount = async () => unwrap<AccountState>(await supabase.rpc('my_account'));
+
+export const adminUsers = async (search: string) =>
+  unwrap<AdminUser[]>(await supabase.rpc('admin_users', { search }));
+
+export const adminLeagues = async (search: string) =>
+  unwrap<AdminLeague[]>(await supabase.rpc('admin_leagues', { search }));
+
+export async function setUserDisabled(target: string, disabled: boolean) {
+  unwrap(await supabase.rpc('admin_set_user_disabled', { target, disabled }));
+}
+
+// Storage files are not deleted with the rows that name them.
+async function removeLeaguePhotos(org: string) {
+  // Removing shrinks the folder, so always read the first page again.
+  for (;;) {
+    const files = unwrap(await photos().list(org, { limit: 100 }));
+    if (files.length === 0) return;
+    const removed = unwrap(await photos().remove(files.map((file) => `${org}/${file.name}`)));
+    if (removed.length === 0) throw new Error('could not remove files');
+  }
+}
+
+export async function adminDeleteLeague(org: string) {
+  await removeLeaguePhotos(org);
+  unwrap(await supabase.rpc('admin_delete_league', { org }));
+}
+
+export async function adminDeleteUser(target: string, leagueIds: string[]) {
+  for (const id of leagueIds) await removeLeaguePhotos(id);
+  unwrap(await supabase.rpc('admin_delete_user', { target, league_ids: leagueIds }));
+}
+
+/** 0 months ends the subscription now. */
+export async function setSubscription(org: string, months: number) {
+  unwrap(await supabase.rpc('admin_set_subscription', { org, months }));
 }
 
 // The public view: no session, only the functions that return safe columns. Lists

@@ -12,7 +12,7 @@ import { scoresheetFileName, scoresheetHtml } from './scoresheetHtml';
 const page = { width: 612, height: 792 };
 
 export async function shareScoresheet(match: Match, sheet: Sheet) {
-  const html = scoresheetHtml(match, sheet);
+  const html = scoresheetHtml(match, sheet, Platform.OS === 'ios');
   // The browser has no files to share: its print window saves the PDF.
   if (Platform.OS === 'web') return Print.printAsync({ html });
   // The file is written again in the app's own folder: inside Expo Go, Android
