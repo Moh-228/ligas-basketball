@@ -33,6 +33,4 @@ export const formatDay = (date: string) =>
 /** Sorts "00", "0", "4", "12" the way they are read on a sheet. */
 export const byJersey = (a: string, b: string) => Number(a) - Number(b) || b.length - a.length;
 
-/** The one address that signs in with a password, for the app store reviewers. */
-export const isReviewEmail = (email: string, review = process.env.EXPO_PUBLIC_REVIEW_EMAIL) =>
-  Boolean(review) && email.trim().toLowerCase() === review!.trim().toLowerCase();
+export const minPassword = 8;

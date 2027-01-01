@@ -22,6 +22,7 @@ import {
   adminDeleteUser,
   adminLeagues,
   adminUsers,
+  approveUser,
   setSubscription,
   setUserDisabled,
 } from '@/features/api';
@@ -93,6 +94,7 @@ export default function Admin() {
                   key={item.user_id}
                   title={userName(item)}
                   subtitle={[
+                    item.pending ? (item.verified ? t.admin.pendingTag : t.admin.unverifiedTag) : '',
                     item.display_name,
                     item.admin ? t.admin.adminTag : '',
                     item.disabled ? t.admin.disabledTag : '',
@@ -138,6 +140,16 @@ export default function Admin() {
               <AppText>{t.admin.protected}</AppText>
             ) : (
               <>
+                {user.pending && user.verified ? (
+                  <Button
+                    label={t.admin.approve}
+                    busy={busy}
+                    onPress={() => change(() => approveUser(user.user_id), t.admin.approved)}
+                  />
+                ) : null}
+                {user.pending && !user.verified ? (
+                  <AppText muted>{t.admin.unverifiedHelp}</AppText>
+                ) : null}
                 {user.disabled ? (
                   <Button
                     label={t.admin.enable}

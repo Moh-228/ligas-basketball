@@ -7,27 +7,11 @@ import { createOfflineStore, type OfflineStore } from '@/features/offline';
 import type { Match } from '@/features/types';
 import { deviceId } from './device';
 import { isNetworkError } from './errors';
+import { request } from './request';
 import { useSession } from './session';
 import { supabase } from './supabase';
 
-const offline = () => new Error('Network request failed');
-
-/** Runs a request, giving up quickly when there is no usable network. */
-export async function request<T>(run: () => Promise<T>): Promise<T> {
-  const network = await Network.getNetworkStateAsync().catch(() => null);
-  if (network?.isConnected === false) throw offline();
-  let timer: ReturnType<typeof setTimeout> | undefined;
-  try {
-    return await Promise.race([
-      run(),
-      new Promise<never>((_, reject) => {
-        timer = setTimeout(() => reject(offline()), 8000);
-      }),
-    ]);
-  } finally {
-    clearTimeout(timer);
-  }
-}
+export { request };
 
 const stores = new Map<string, OfflineStore>();
 
@@ -38,7 +22,7 @@ export function offlineStore(user: string) {
     const asUser = <T>(run: () => Promise<T>) =>
       request(async () => {
         const { data } = await supabase.auth.getSession();
-        if (data.session?.user.id !== user) throw offline();
+        if (data.session?.user.id !== user) throw new Error('Network request failed');
         return run();
       });
     store = createOfflineStore(user, localStorage, {

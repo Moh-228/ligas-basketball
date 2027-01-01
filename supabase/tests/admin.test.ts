@@ -168,6 +168,7 @@ describe('a disabled account', () => {
         assert.deepEqual((await rows(run, `select public.my_account() as me`))[0]!.me, {
           admin: false,
           disabled: true,
+          pending: false,
         });
       },
       disable(ids.organizerA),

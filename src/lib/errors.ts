@@ -40,6 +40,11 @@ const rules: [RegExp, string][] = [
   [/matches_organization_id_venue_id/i, t.errors.venueInUse],
   [/divisions_organization_id_category_id/i, t.errors.categoryInUse],
   [/duplicate key/i, t.errors.duplicate],
+  [/account exists|already registered/i, t.auth.exists],
+  [/invalid login credentials/i, t.errors.credentials],
+  [/password should|weak password/i, t.errors.weakPassword],
+  [/different from the old password/i, t.errors.samePassword],
+  [/email not verified/i, t.admin.unverifiedHelp],
   [/token has expired|otp|invalid token/i, t.errors.auth],
   [/rate limit|too many/i, t.errors.rateLimit],
 ];

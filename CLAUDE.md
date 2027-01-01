@@ -26,7 +26,8 @@ Expo (última estable), React Native, TypeScript estricto, Expo Router. Supabase
 
 ## Decisiones (no están en PROMPT.md)
 - Desempates: diferencia y puntos a favor de todos los partidos de la tabla; al separarse un empate, los que siguen iguales vuelven al primer criterio. No presentarse ambos es derrota para los dos.
-- Acceso con código por correo (OTP), sin contraseña. Supabase necesita SMTP propio y `{{ .Token }}` en las plantillas "Confirm sign up" y "Magic link or OTP".
+- Acceso con correo y contraseña (2027-01-01, sustituye a "solo código"); el registro y la recuperación usan código por correo. Las cuentas nuevas quedan pendientes hasta que el administrador las apruebe. Supabase necesita SMTP propio, "Confirm email" activo y `{{ .Token }}` en las plantillas "Confirm sign up" y "Reset password". [docs/ACCESO.md](docs/ACCESO.md).
+- Todas las ligas son visibles sin cuenta, y sin sesión la app abre en la lista (2027-01-01).
 - La invitación no envía correo: se comparte el código (vence en 7 días) o la persona la ve al entrar.
 - Prueba gratis de 30 días, solo en la primera liga del organizador. Una suscripción activa vencida tiene 7 días de margen antes de quedar en solo lectura.
 - La suscripción la activa el administrador de la plataforma en la app (2026-12-29). Administrador: cuenta en `platform_admins`, puesta solo con SQL; tiene permisos de organizador en todas las ligas ([docs/ADMINISTRADOR.md](docs/ADMINISTRADOR.md)).
@@ -37,6 +38,7 @@ Expo (última estable), React Native, TypeScript estricto, Expo Router. Supabase
 - Tema oscuro en toda la app; la hoja digital tiene además un modo claro de alto contraste para el sol (2026-12-28, sustituye a "solo tema claro"). Rediseño en [docs/REDISENO.md](docs/REDISENO.md), por partes; manda [MASTER.md](design-system/ligas-basketball/MASTER.md).
 
 ## Pendientes
+- 2027-01-01: directorio de ligas, detalle de partido, registro con contraseña y aprobación de cuentas. Falta configurar Supabase, `npx supabase db push` y probar en el teléfono ([docs/ACCESO.md](docs/ACCESO.md)).
 - 2026-12-29: corregido el PDF de la hoja en iPhone (salía al 80 % y sin líneas) y agregada la administración (usuarios y ligas). Falta: `npx supabase db push`, nombrar al administrador, probar en el proyecto real y ver el PDF en iPhone.
 - Agregado el 2026-12-28 (el usuario confirmó que el PDF se descarga; falta confirmar el borrado): borrar categorías sin uso y competencias (con confirmación), y hoja del partido en PDF (`src/lib/scoresheetHtml.ts`, con `expo-print`, `expo-sharing` y `expo-file-system`; en Expo Go hay que reescribir el PDF en `Paths.cache` antes de compartirlo). Borrar ligas no está hecho: solo se borran al eliminar la cuenta.
 - Sin confirmar en dispositivo: lector de pantalla, letra grande y tableta.

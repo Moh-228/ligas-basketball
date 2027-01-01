@@ -41,10 +41,13 @@ type Reload = () => Promise<void>;
 export function BracketView({
   bracket,
   reload,
+  onMatch,
 }: {
   bracket: NonNullable<Playoffs['bracket']>;
-  /** Absent in the public view, where nothing opens or changes. */
+  /** Absent in the public view, where nothing changes. */
   reload?: Reload;
+  /** What a match opens in the public view. */
+  onMatch?: (match: string) => void;
 }) {
   const colors = useColors();
   const [chosen, setChosen] = useState('all');
@@ -110,6 +113,7 @@ export function BracketView({
                 series={series}
                 length={bracket.series_length}
                 reload={reload}
+                onMatch={onMatch}
               />
             ))}
         </Section>
@@ -118,7 +122,12 @@ export function BracketView({
         .filter((s) => s.is_third_place && shown(rounds))
         .map((series) => (
           <Section key={series.id} title={p.thirdPlace}>
-            <Series series={series} length={bracket.series_length} reload={reload} />
+            <Series
+              series={series}
+              length={bracket.series_length}
+              reload={reload}
+              onMatch={onMatch}
+            />
           </Section>
         ))}
     </>
@@ -129,10 +138,12 @@ function Series({
   series,
   length,
   reload,
+  onMatch,
 }: {
   series: PlayoffSeries;
   length: number;
   reload?: Reload;
+  onMatch?: (match: string) => void;
 }) {
   const colors = useColors();
   const winner = winnerName(series);
@@ -164,7 +175,13 @@ function Series({
             match.local_time,
             match.status === 'scheduled' ? null : t.matches.status[match.status],
           ]}
-          onPress={reload ? () => router.push(`/match/${match.match_id}`) : undefined}
+          onPress={
+            onMatch
+              ? () => onMatch(match.match_id)
+              : reload
+                ? () => router.push(`/match/${match.match_id}`)
+                : undefined
+          }
         />
       ))}
       {winner ? (

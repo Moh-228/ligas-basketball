@@ -16,6 +16,8 @@ export interface League {
 export interface AccountState {
   admin: boolean;
   disabled: boolean;
+  /** Waiting for the administrator's approval. */
+  pending: boolean;
 }
 
 export interface AdminUser {
@@ -24,6 +26,9 @@ export interface AdminUser {
   display_name: string;
   created_at: string;
   disabled: boolean;
+  pending: boolean;
+  /** Typed the code sent to the email. */
+  verified: boolean;
   admin: boolean;
   /** The leagues they organize. */
   leagues: { id: string; name: string }[];

@@ -123,6 +123,13 @@ function Detail({ division, league, match, held, form, reload }: Data & { reload
         <Button label={sheetLabel} onPress={() => router.push(`/sheet/${match.match_id}`)} />
       ) : null}
       {match && mayScore ? <Download match={match} /> : null}
+      {match?.status === 'finished' ? (
+        <Button
+          kind="secondary"
+          label={t.view.matchStats}
+          onPress={() => router.push(`/view/${league.slug}/match/${match.match_id}`)}
+        />
+      ) : null}
       {match && held.length > 0 ? (
         <HeldReview match={match} held={held} writable={league.writable} reload={reload} />
       ) : null}

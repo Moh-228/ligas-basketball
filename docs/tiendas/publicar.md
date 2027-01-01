@@ -12,14 +12,12 @@ Lo hace el dueño de la app: cada paso usa sus cuentas. Apple cobra 99 USD al a�
 
 ## Cuenta para los revisores
 
-Los revisores no pueden recibir el código por correo.
+Los revisores no pueden recibir el código por correo, así que su cuenta se crea ya verificada.
 
 1. En Supabase: Authentication → Users → Add user → Create new user, con un correo tuyo, una contraseña larga y "Auto Confirm User".
-2. Entra a la app con esa cuenta (paso 4 de abajo) y crea una liga de ejemplo con equipos, partidos y resultados. Activa su suscripción con SQL, con una fecha lejana.
-3. El correo va en `EXPO_PUBLIC_REVIEW_EMAIL`; la contraseña, solo en las notas de revisión de cada tienda.
-4. En la pantalla de entrada, al escribir ese correo se pide la contraseña.
-
-Para probarlo en Expo Go, agrega `EXPO_PUBLIC_REVIEW_EMAIL=...` a `.env` y reinicia con `npm start`.
+2. Apruébala en la app: Cuenta → Administración → Usuarios.
+3. Entra con esa cuenta y crea una liga de ejemplo con equipos, partidos y resultados. Activa su suscripción.
+4. El correo y la contraseña van solo en las notas de revisión de cada tienda.
 
 ## Compilar
 
@@ -41,7 +39,7 @@ Las variables de `.env` no se suben. Créalas en los entornos `preview` y `produ
 eas env:create --environment production --environment preview --name EXPO_PUBLIC_SUPABASE_URL --value "https://TU-PROYECTO.supabase.co" --visibility plaintext
 ```
 
-Repite con `EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY` y `EXPO_PUBLIC_REVIEW_EMAIL`. Nunca subas la clave secreta.
+Repite con `EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY`. Nunca subas la clave secreta.
 
 Primero una versión de prueba para tu Android, donde sí se ven el icono y el arranque:
 

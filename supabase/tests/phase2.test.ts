@@ -10,6 +10,8 @@ let db: PGlite;
 before(async () => {
   db = await createDatabase();
   await db.query(`insert into auth.users (id, email) values ('${newUser}', 'New.Person@example.test')`);
+  // Approved: the wait for approval is covered in directory-approval.test.ts.
+  await db.query(`update public.profiles set approved_at = now() where id = '${newUser}'`);
 });
 after(() => db.close());
 

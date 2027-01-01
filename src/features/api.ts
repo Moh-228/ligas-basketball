@@ -40,8 +40,10 @@ import type { PlannedMatch } from './schedule';
 import type { SheetEvent } from './scoresheet';
 import type { SyncResult } from '@/lib/eventQueue';
 import type {
+  DirectoryLeague,
   PublicDivision,
   PublicLeader,
+  PublicMatchDetail,
   PublicMatch,
   PublicPlayer,
   PublicSeries,
@@ -606,6 +608,10 @@ export const adminUsers = async (search: string) =>
 export const adminLeagues = async (search: string) =>
   unwrap<AdminLeague[]>(await supabase.rpc('admin_leagues', { search }));
 
+export async function approveUser(target: string) {
+  unwrap(await supabase.rpc('admin_approve_user', { target }));
+}
+
 export async function setUserDisabled(target: string, disabled: boolean) {
   unwrap(await supabase.rpc('admin_set_user_disabled', { target, disabled }));
 }
@@ -638,6 +644,14 @@ export async function setSubscription(org: string, months: number) {
 
 // The public view: no session, only the functions that return safe columns. Lists
 // are filtered per division so a large league never passes the server's row limit.
+
+export const publicDirectory = async (search: string) =>
+  unwrap<DirectoryLeague[]>(await supabase.rpc('public_directory', { search }));
+
+export const publicMatch = async (slug: string, match: string) =>
+  unwrap<PublicMatchDetail | null>(
+    await supabase.rpc('public_match', { league_slug: slug, match }),
+  );
 
 export const publicLeague = async (slug: string) =>
   unwrap<{ name: string; timezone: string }[]>(

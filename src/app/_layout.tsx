@@ -8,12 +8,11 @@ import { useFonts } from 'expo-font';
 import { DarkTheme, Stack, ThemeProvider, type ErrorBoundaryProps } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
-import { useEffect, useState } from 'react';
-import { AppState, StyleSheet } from 'react-native';
+import { useEffect, useRef } from 'react';
+import { StyleSheet } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { ToastProvider } from '@/components/Toast';
 import { AppText, Button, Screen } from '@/components/ui';
-import { myAccount } from '@/features/api';
 import { t } from '@/i18n/es';
 import { useAutoSync } from '@/lib/offline';
 import { SessionProvider, useSession } from '@/lib/session';
@@ -35,39 +34,21 @@ const navigationTheme = {
   },
 };
 
-/** Without network nothing is known, and scoring goes on. */
-function useDisabled(userId: string | undefined) {
-  const [disabled, setDisabled] = useState(false);
-  useEffect(() => {
-    setDisabled(false);
-    if (!userId) return;
-    let current = true;
-    const check = () =>
-      void myAccount().then(
-        (account) => current && setDisabled(account.disabled),
-        () => undefined,
-      );
-    check();
-    const listener = AppState.addEventListener('change', (state) => state === 'active' && check());
-    return () => {
-      current = false;
-      listener.remove();
-    };
-  }, [userId]);
-  return disabled;
-}
-
 function Navigator() {
-  const { session, loading } = useSession();
+  const { session, loading, account } = useSession();
   const [fontsLoaded, fontError] = useFonts({
     SourceSans3_400Regular,
     SourceSans3_600SemiBold,
     SourceSans3_700Bold,
     SourceSans3_800ExtraBold,
   });
-  const ready = !loading && (fontsLoaded || Boolean(fontError));
+  // Only the start waits for the account: later, unmounting would lose the screens.
+  const started = useRef(false);
+  started.current ||=
+    !loading && (fontsLoaded || Boolean(fontError)) && (!session || account !== undefined);
+  const ready = started.current;
   useAutoSync();
-  const disabled = useDisabled(session?.user.id);
+  const signedIn = Boolean(session) && account === 'ok';
 
   useEffect(() => {
     if (ready) void SplashScreen.hideAsync();
@@ -75,7 +56,7 @@ function Navigator() {
 
   if (!ready) return null;
 
-  if (session && disabled) {
+  if (session && account === 'disabled') {
     return (
       <Screen>
         <AppText variant="heading">{t.admin.disabledTitle}</AppText>
@@ -94,11 +75,8 @@ function Navigator() {
         contentStyle: { backgroundColor: colors.background },
       }}
     >
-      <Stack.Protected guard={!session}>
-        <Stack.Screen name="sign-in" options={{ headerShown: false }} />
-      </Stack.Protected>
       {/* Without redirectTo the router opens the first free file by name, which is privacy. */}
-      <Stack.Protected guard={Boolean(session)} redirectTo={{ name: 'sign-in' }}>
+      <Stack.Protected guard={signedIn} redirectTo={{ name: 'view/index' }}>
         <Stack.Screen name="(tabs)" options={{ headerShown: false, title: t.common.back }} />
         <Stack.Screen name="admin" options={{ title: t.admin.title }} />
         <Stack.Screen name="create-league" options={{ title: t.leagues.create }} />
@@ -123,12 +101,14 @@ function Navigator() {
         <Stack.Screen name="match/[id]" options={{ title: t.matches.one }} />
         <Stack.Screen name="sheet/[id]" options={{ title: t.sheet.title }} />
       </Stack.Protected>
-      {/* Open to everyone. */}
+      {/* Open to everyone. Signing in leaves by itself once it is done. */}
+      <Stack.Screen name="sign-in" options={{ title: '' }} />
       <Stack.Screen name="privacy" options={{ title: t.privacy.title }} />
       <Stack.Screen name="view/index" options={{ title: t.view.title }} />
       <Stack.Screen name="view/[slug]/index" options={{ title: '' }} />
       <Stack.Screen name="view/[slug]/[division]" options={{ title: '' }} />
       <Stack.Screen name="view/[slug]/team/[id]" options={{ title: t.players.title }} />
+      <Stack.Screen name="view/[slug]/match/[id]" options={{ title: t.matches.one }} />
     </Stack>
   );
 }

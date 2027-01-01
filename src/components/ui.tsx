@@ -7,6 +7,8 @@ import {
   ChevronUp,
   CircleAlert,
   CircleCheck,
+  Eye,
+  EyeOff,
   TriangleAlert,
 } from 'lucide-react-native';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
@@ -334,20 +336,38 @@ export function Field({
   ...props
 }: TextInputProps & { label: string; help?: string; error?: string }) {
   const colors = useColors();
+  // A password can be looked at while it is typed.
+  const secret = props.secureTextEntry;
+  const [shown, setShown] = useState(false);
+  const Icon = shown ? EyeOff : Eye;
   return (
     <View style={styles.field}>
       <AppText variant="label">{label}</AppText>
-      <TextInput
-        accessibilityLabel={label}
-        accessibilityHint={error ?? help}
-        placeholderTextColor={colors.textMuted}
-        {...props}
-        style={[
-          styles.input,
-          { borderColor: colors.border, backgroundColor: colors.surface, color: colors.text },
-          error ? [styles.inputError, { borderColor: colors.error }] : null,
-        ]}
-      />
+      <View>
+        <TextInput
+          accessibilityLabel={label}
+          accessibilityHint={error ?? help}
+          placeholderTextColor={colors.textMuted}
+          {...props}
+          secureTextEntry={secret && !shown}
+          style={[
+            styles.input,
+            { borderColor: colors.border, backgroundColor: colors.surface, color: colors.text },
+            secret && styles.inputSecret,
+            error ? [styles.inputError, { borderColor: colors.error }] : null,
+          ]}
+        />
+        {secret ? (
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={shown ? t.common.hidePassword : t.common.showPassword}
+            onPress={() => setShown(!shown)}
+            style={({ pressed }) => [styles.reveal, pressed && styles.pressed]}
+          >
+            <Icon size={size.icon} color={colors.textMuted} />
+          </Pressable>
+        ) : null}
+      </View>
       {help ? (
         <AppText variant="caption" muted>
           {help}
@@ -667,6 +687,16 @@ const styles = StyleSheet.create({
     paddingHorizontal: space.md,
   },
   inputError: { borderWidth: 2 },
+  inputSecret: { paddingRight: size.touch },
+  reveal: {
+    position: 'absolute',
+    top: 0,
+    bottom: 0,
+    right: 0,
+    width: size.touch,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
   choices: { flexDirection: 'row', flexWrap: 'wrap', gap: space.sm },
   choice: {
     minHeight: size.touch,

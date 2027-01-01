@@ -13,6 +13,8 @@ from (values
   ('00000000-0000-0000-0000-0000000000f1', 'platform.admin@example.test')
 ) as u (id, email);
 
+update public.profiles set approved_at = now();
+
 insert into public.platform_admins values ('00000000-0000-0000-0000-0000000000f1');
 
 insert into public.organizations (id, name, slug) values

@@ -45,6 +45,7 @@ function Content({ data, slug }: { data: Data; slug: string }) {
   const [view, setView] = useState<View>('calendar');
   const names = new Map(data.teams.map((team) => [team.team_id, team.name]));
   const bracket = publicBracket(data.series, data.matches, names);
+  const open = (match: string) => router.push(`/view/${slug}/match/${match}`);
   const sections: View[] = [
     'calendar',
     ...(division.format === 'single_elimination' ? [] : (['standings'] as const)),
@@ -61,9 +62,11 @@ function Content({ data, slug }: { data: Data; slug: string }) {
         onChange={setView}
         options={sections.map((value) => ({ value, label: t.view.sections[value] }))}
       />
-      {view === 'calendar' ? <Calendar matches={data.matches} names={names} /> : null}
+      {view === 'calendar' ? (
+        <Calendar matches={data.matches} names={names} open={open} />
+      ) : null}
       {view === 'standings' ? <Tables data={data} names={names} /> : null}
-      {view === 'bracket' && bracket ? <BracketView bracket={bracket} /> : null}
+      {view === 'bracket' && bracket ? <BracketView bracket={bracket} onMatch={open} /> : null}
       {view === 'leaders' ? <Leaders data={data} names={names} /> : null}
       {view === 'teams' ? (
         <Section>
@@ -84,10 +87,19 @@ function Content({ data, slug }: { data: Data; slug: string }) {
   );
 }
 
-function Calendar({ matches, names }: { matches: PublicMatch[]; names: Map<string, string> }) {
+function Calendar({
+  matches,
+  names,
+  open,
+}: {
+  matches: PublicMatch[];
+  names: Map<string, string>;
+  open: (match: string) => void;
+}) {
   const row = (match: PublicMatch) => (
     <MatchCard
       key={match.match_id}
+      onPress={() => open(match.match_id)}
       match={{
         ...match,
         home_name: names.get(match.home_team_id) ?? '',

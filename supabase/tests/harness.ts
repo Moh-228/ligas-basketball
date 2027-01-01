@@ -9,7 +9,7 @@ const supabaseStub = `
   create schema auth;
   create table auth.users (
     id uuid primary key, instance_id uuid, aud text, role text, email text,
-    email_confirmed_at timestamptz, banned_until timestamptz
+    email_confirmed_at timestamptz, banned_until timestamptz, raw_user_meta_data jsonb
   );
   create table auth.sessions (id uuid primary key default gen_random_uuid(), user_id uuid);
   create function auth.uid() returns uuid language sql stable as

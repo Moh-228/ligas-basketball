@@ -18,6 +18,41 @@ export interface PublicDivision {
   format: DivisionFormat;
 }
 
+export interface DirectoryLeague {
+  slug: string;
+  name: string;
+  divisions: number;
+}
+
+export interface PublicMatchPlayer {
+  player_id: string;
+  jersey: string;
+  name: string;
+  points: number | null;
+  made_1: number | null;
+  made_2: number | null;
+  made_3: number | null;
+  fouls: number | null;
+}
+
+/** One match in detail. Players are listed once it is finished. */
+export interface PublicMatchDetail {
+  competition: string;
+  category: string;
+  branch: Branch;
+  modality: Modality;
+  status: MatchStatus;
+  home_score: number | null;
+  away_score: number | null;
+  venue: string | null;
+  local_date: string | null;
+  local_time: string | null;
+  /** Empty when unknown, or when they no longer add up to the score. */
+  periods: { period: number; home: number; away: number }[];
+  /** Home first. */
+  teams: { team_id: string; name: string; players: PublicMatchPlayer[] }[];
+}
+
 export interface PublicTeam {
   team_id: string;
   division_id: string;
